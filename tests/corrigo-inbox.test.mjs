@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import { after, before, test } from 'node:test';
 import puppeteer from 'puppeteer-core';
@@ -111,7 +111,7 @@ function json(req, body, status = 200) {
   });
 }
 
-async function openApp({ workOrders = [], overrides = [], actions = [], seed = {}, fail = {}, allowRelay = false, rejectSavedToken = false, proof = {}, decisionStatus = 0 } = {}) {
+async function openApp({ workOrders = [], overrides = [], actions = [], seed = {}, fail = {}, allowRelay = false, rejectSavedToken = false, proof = {}, decisionStatus = 0, prewritten = null, photoIndex = null } = {}) {
   const state = { fail, allowRelay, rejectSavedToken, writes: [], relayBodies: [], relayUsedAuth: false, githubCalls: [], githubWrites: [], decisionPosts: [], decisionStatus };
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
@@ -176,7 +176,11 @@ async function openApp({ workOrders = [], overrides = [], actions = [], seed = {
       return json(req, { schemaVersion: 2, pendingActions: actions, devices: {} });
     }
     if (/corrigo-proof\/index\.json/.test(url)) return json(req, proof);
-    if (/corrigo-prewritten\.json/.test(url)) return json(req, { descriptions: {} });
+    if (/corrigo-prewritten\.json/.test(url)) return json(req, { descriptions: prewritten || {} });
+    if (/wo-photos\/index\.json/.test(url)) {
+      if (!photoIndex) { req.abort(); return; }
+      return json(req, photoIndex);
+    }
     req.abort();
   });
   const dialogs = [];
@@ -1745,5 +1749,112 @@ test('Corrigo Photos shows only on Disputed cards with real images, and Total Pa
     return [...document.querySelectorAll('#disputed .card button')].map(b => b.textContent.replace(/\s+/g, ' ').trim());
   });
   assert.equal(disputed.some(b => b === '📷 Corrigo Photos (1)'), true);
+  await page.close();
+});
+
+test('work order search finds partial numbers and shows the saved record', async () => {
+  const readJson = name => JSON.parse(readFileSync(new URL('../' + name, import.meta.url), 'utf8'));
+  const jobs = readJson('work-orders.json');
+  const { page } = await openApp({
+    workOrders: jobs,
+    actions: readJson('corrigo-actions.json').pendingActions,
+    overrides: readJson('corrigo-overrides.json').overrides,
+    proof: readJson('corrigo-proof/index.json'),
+    prewritten: readJson('corrigo-prewritten.json').descriptions,
+    photoIndex: readJson('wo-photos/index.json'),
+    allowRelay: true
+  });
+  await page.evaluate(() => loadProof());
+  await page.waitForFunction(() => (WO_PHOTO_FILES || []).length > 0 && Object.keys(PREWRITTEN || {}).length > 0);
+  async function runSearch(query) {
+    await page.evaluate(q => {
+      const input = document.getElementById('woSearchInput');
+      input.value = q;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, query);
+    await page.waitForFunction(() => {
+      const panel = document.getElementById('woSearchPanel');
+      return panel && panel.style.display !== 'none' && panel.innerText.trim().length > 0;
+    });
+    return page.evaluate(() => ({
+      text: document.getElementById('woSearchPanel').innerText,
+      html: document.getElementById('woSearchPanel').innerHTML,
+      tabsHidden: document.querySelector('.tabs').style.display === 'none',
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+    }));
+  }
+  const partial = await runSearch('00418');
+  assert.equal(partial.tabsHidden, true);
+  assert.ok(partial.overflow <= 1);
+  assert.match(partial.text, /J5013895-00418/);
+  assert.match(partial.text, /Unpaid/);
+  assert.match(partial.text, /1433/);
+  assert.match(partial.text, /Hooper/i);
+  assert.match(partial.text, /Hours/);
+  assert.match(partial.text, /\b12\b/);
+  assert.match(partial.text, /\$40\.00/);
+  assert.match(partial.text, /checked out the reported leak/i);
+  assert.match(partial.html, /wo-receipts\/J5013895-00418/);
+  assert.match(partial.html, /IMG_1836/);
+  assert.match(partial.html, /J5013895-00418-accepted/);
+  assert.match(partial.text, /Original email/);
+  await page.setViewport({ width: 320, height: 700, isMobile: true, hasTouch: true });
+  const narrow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  assert.ok(narrow <= 1);
+  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  mkdirSync('/opt/cursor/artifacts', { recursive: true });
+  await page.screenshot({ path: '/opt/cursor/artifacts/wo-search-j5013895.png' });
+  const dossier = await page.$('.wo-dossier');
+  if (dossier) await dossier.screenshot({ path: '/opt/cursor/artifacts/wo-search-j5013895-detail.png' });
+
+  await page.click('#woSearchClear');
+  const cleared = await page.evaluate(() => ({
+    value: document.getElementById('woSearchInput').value,
+    panel: document.getElementById('woSearchPanel').style.display,
+    tabs: document.querySelector('.tabs').style.display,
+    inbox: document.getElementById('inbox').innerText,
+    stillThere: JSON.parse(localStorage.getItem('corrigo_sent_to_corrigo') || '[]').some(w => w.number === 'J5013895-00418')
+  }));
+  assert.equal(cleared.value, '');
+  assert.equal(cleared.panel, 'none');
+  assert.notEqual(cleared.tabs, 'none');
+  assert.equal(cleared.stillThere, true);
+
+  const none = await runSearch('zzzz-not-a-wo');
+  assert.equal(none.text.trim(), 'No work order found');
+
+  const many = await runSearch('5013895');
+  assert.match(many.text, /J5013895-00418/);
+  assert.match(many.text, /J5013895-00393/);
+  assert.equal(many.html.includes('wo-dossier'), false);
+  await page.evaluate(() => {
+    [...document.querySelectorAll('.wo-search-hit')].find(b => b.innerText.includes('J5013895-00418')).click();
+  });
+  await page.waitForFunction(() => document.getElementById('woSearchPanel').innerText.includes('1433'));
+  assert.match(await page.$eval('#woSearchPanel', el => el.innerText), /All matches/);
+  await page.click('.wo-search-back');
+  await page.waitForFunction(() => document.querySelector('.wo-search-hit'));
+
+  const suffix = await runSearch('i5376025 00135.01.01');
+  assert.match(suffix.text, /I5376025-00135\.01\.01/);
+  assert.equal(suffix.text.includes('I5376025-00135\n'), false);
+  assert.match(suffix.text, /1435/);
+  assert.match(suffix.text, /Cub River/i);
+  assert.match(suffix.text, /Roof is cleaned off and intact/i);
+  assert.match(suffix.html, /wo-receipts\/I5376025-00135\.01\.01/);
+  assert.match(suffix.text, /Unpaid/);
+
+  const dotted = await runSearch('  I5017025 - 00256.01  ');
+  assert.match(dotted.text, /I5017025-00256\.01/);
+  assert.match(dotted.text, /1434/);
+  assert.match(dotted.text, /1600 East/i);
+  assert.match(dotted.text, /\b16\b/);
+  assert.match(dotted.html, /wo-receipts\/I5017025-00256\.01/);
+  assert.match(dotted.text, /Unpaid/);
+  assert.match(dotted.text, /gutter/i);
+
+  await page.click('#woSearchClear');
+  const restored = await page.evaluate(() => document.getElementById('inbox').style.display !== 'none' && document.querySelector('.tabs').style.display !== 'none');
+  assert.equal(restored, true);
   await page.close();
 });
