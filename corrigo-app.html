@@ -195,10 +195,28 @@ button.big { width:100%; border:0; border-radius:12px; padding:16px; font-size:2
 .save { background:#0099ff; }
 input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-radius:12px; border:0; }
 .muted { color:#aaa; font-size:16px; }
+#woSearchBar { display:flex; gap:8px; margin-top:10px; align-items:stretch; }
+#woSearchBar input { flex:1 1 auto; width:auto; min-width:0; min-height:52px; margin:0; font-size:20px; }
+#woSearchClear { flex:0 0 56px; width:56px; min-height:52px; border:0; border-radius:12px; background:#fff; color:#111; font-size:28px; font-weight:800; line-height:1; }
+#woSearchPanel { padding:12px 12px 28px; }
+.wo-search-hit, .wo-search-back { display:block; width:100%; text-align:left; background:#1c1c2e; color:#fff; border:0; border-radius:16px; padding:16px; margin:0 0 12px; font-size:20px; font-weight:700; min-height:64px; }
+.wo-search-hit small { display:block; margin-top:4px; color:#aaa; font-size:16px; font-weight:600; line-height:1.35; }
+.wo-dossier { background:#1c1c2e; border-radius:16px; padding:16px; margin-bottom:12px; }
+.wo-dossier h2 { margin:0; font-size:26px; line-height:1.25; overflow-wrap:anywhere; }
+.wo-pay { display:inline-block; margin-top:8px; border-radius:999px; padding:6px 12px; font-size:18px; font-weight:800; }
+.wo-pay.paid { background:#00cc66; color:#04210f; }
+.wo-pay.unpaid { background:#ff9f0a; color:#111; }
+.wo-pay.none { background:#333; color:#fff; }
+.wo-k { color:#aaa; font-size:15px; font-weight:800; margin:14px 0 2px; letter-spacing:0.02em; }
+.wo-v { font-size:20px; line-height:1.4; overflow-wrap:anywhere; white-space:pre-wrap; }
+.wo-shots { display:flex; flex-wrap:wrap; gap:8px; }
+.wo-shots img { width:96px; height:96px; object-fit:cover; border-radius:10px; background:#222; }
+.wo-mail { margin-top:8px; }
 </style>
 </head>
 <body>
-<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v64-202611262250</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
+<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v65-202611282345</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
+<div id="woSearchPanel" style="display:none"></div>
 <div id="notifyBox" class="wrap" style="display:none;padding-bottom:0">
   <div id="notifyIosHelp" class="card" style="display:none">
     <p style="font-size:22px;font-weight:800;margin:0 0 8px">Turn on notifications</p>
@@ -346,7 +364,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v64-202611262250'; // v64: Corrigo invoice screenshots on the receipt
+const APP_VERSION = 'v65-202611282345'; // v65: search a work order number and see everything saved for it
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 function setSyncStatus(msg, color){
   try { localStorage.setItem('corrigo_last_sync_status', msg); } catch(e) {}
@@ -1716,7 +1734,7 @@ const RELAY_APP_KEY = 'csr-e76ca03362f3597203e4f90b'; // light abuse guard only;
 function relayHeldDeletes(list){ return (list || []).filter(a => a && /_delete$/.test(String(a.action))); }
 // v63: what the relay accepts (see corrigo-sync-relay/api/sync.js). Anything else made it answer 400, and a phone
 // with one old delete on it never synced again, so its light stayed red forever.
-let LAST_SERVER_JOBS = null, LAST_SERVER_ACTIONS = null;
+let LAST_SERVER_JOBS = null, LAST_SERVER_ACTIONS = null, LAST_SERVER_JOBS_ALL = [], LAST_OVERRIDES = [];
 const RELAY_ACTIONS = { accept:1, decline:1, bid:1, update:1, dispute:1, resolve:1 };
 function relaySendable(a){
   if (!a || typeof a !== 'object' || !RELAY_ACTIONS[a.action] || typeof a.updatedAt !== 'string') return false;
@@ -2486,7 +2504,7 @@ function deleteSentWo(i){
   try { sendPickup(true); } catch(e) { console.error(e); }
 }
 let WO_PHOTO_FILES = [], WO_PHOTO_HIDE = {};
-fetch('https://simzy420.github.io/big-brain-ape-dashboard/wo-photos/index.json?v=' + Date.now()).then(r => r.ok ? r.json() : {files:[]}).then(d => { WO_PHOTO_FILES = d.files || []; WO_PHOTO_HIDE = d.hideOnWo || {}; }).catch(() => {});
+fetch('https://simzy420.github.io/big-brain-ape-dashboard/wo-photos/index.json?v=' + Date.now()).then(r => r.ok ? r.json() : {files:[]}).then(d => { WO_PHOTO_FILES = d.files || []; WO_PHOTO_HIDE = d.hideOnWo || {}; try { if (typeof woSearchRender === 'function') woSearchRender(); } catch(e) {} }).catch(() => {});
 function sentPhotoSrcs(w){
   const base = 'https://simzy420.github.io/big-brain-ape-dashboard/wo-photos/';
   const out = [], keys = {};
@@ -2598,7 +2616,8 @@ async function fetchOverrides(){
     if (!r.ok) return [];
     const d = await r.json();
     lastOverridesFetchOk = true;
-    return Array.isArray(d.overrides) ? d.overrides : [];
+    LAST_OVERRIDES = Array.isArray(d.overrides) ? d.overrides : [];
+    return LAST_OVERRIDES;
   } catch(e) { return []; }
 }
 // v16: a WO renamed by an override (old number) must not be re-imported once the renamed card exists
@@ -2794,6 +2813,7 @@ async function loadJobs(){
       if (!res.ok) throw new Error('HTTP ' + res.status);
       jobs = await res.json();
       workOrdersOk = Array.isArray(jobs);
+      if (Array.isArray(jobs)) LAST_SERVER_JOBS_ALL = jobs.slice();
       console.log('[loadJobs] Fetched ' + (Array.isArray(jobs) ? jobs.length : 0) + ' work orders');
     } catch(fetchErr) {
       console.warn('Could not load work-orders.json:', fetchErr.message);
@@ -3176,7 +3196,7 @@ function addHowTo(){
 })();
 let PREWRITTEN = {};
 fetch('https://raw.githubusercontent.com/Simzy420/big-brain-ape-dashboard/main/corrigo-prewritten.json?v=' + Date.now(), {cache:'no-store'})
-  .then(r => r.ok ? r.json() : {}).then(j => { const d = (j && j.descriptions) || {}; Object.keys(d).forEach(k => PREWRITTEN[normWo(k)] = d[k]); }).catch(()=>{});
+  .then(r => r.ok ? r.json() : {}).then(j => { const d = (j && j.descriptions) || {}; Object.keys(d).forEach(k => PREWRITTEN[normWo(k)] = d[k]); try { if (typeof woSearchRender === 'function') woSearchRender(); } catch(e) {} }).catch(()=>{});
 function looksScanned(t){ return /^[^:\n]{1,40}:[^:\n]{1,40}:/.test(String(t||'').trim()) || /Please complete|^_{5,}/i.test(String(t||'')); }
 function templateWorkDesc(text){
   let t = String(text||'').replace(/_{3,}/g,' ').trim();
@@ -3386,6 +3406,428 @@ try { card = safeCardFn(card); disputedCard = safeCardFn(disputedCard); resolved
     };
   }
   try { woPushFocus(); } catch (e) {}
+})();
+</script>
+<script>
+// v65: one search box. A partial work-order number shows everything saved for that job.
+let woSearchPick = '';
+let woSearchHidden = null;
+const WO_SEARCH_BUCKETS = [
+  ['Inbox', 'corrigo_inbox'],
+  ['Accepted', 'corrigo_accepted'],
+  ['Declined', 'corrigo_declined'],
+  ['Bidding', 'corrigo_bidding'],
+  ['Saved', 'corrigo_saved'],
+  ['Finalize', 'corrigo_completed'],
+  ['Completed', 'corrigo_submitted'],
+  ['Disputed', 'corrigo_disputed'],
+  ['Resolved', 'corrigo_resolved'],
+  ['Submitted', 'corrigo_sent_to_corrigo'],
+  ['Paid', 'corrigo_paid']
+];
+const WO_SEARCH_STAGE = { inbox:0, bidding:0, saved:0, declined:1, accepted:1, completed:2, submitted:3, sent_to_corrigo:4, disputed:4, resolved:4, paid:5 };
+const WO_SEARCH_STATUS = { inbox:'Inbox', accepted:'Accepted', declined:'Declined', bidding:'Bidding', saved:'Saved', completed:'Finalize', submitted:'Completed', sent_to_corrigo:'Submitted', paid:'Paid', disputed:'Disputed', resolved:'Resolved' };
+const WO_SEARCH_SKIP = { status:1, corrigoStatus:1, number:1, corrigoWoNumber:1, emailHtml:1, emailContent:1, paidEmailContent:1, disputeEmailContent:1, appPayload:1, photos:1, photo:1, images:1, image:1, corrigoReceiptScreenshots:1, gmailMsgId:1, gmailThreadId:1, paidGmailMsgId:1, deviceId:1, id:1, fromOverride:1, workDescSaved:1, corrigoSubmitted:1, location:1, property:1, customer:1, requestedBy:1, serviceContact:1, ivrCode:1, priority:1, type:1, estimatedAmount:1, date:1, bidAmount:1, dateCreated:1, acceptBy:1, onSiteBy:1, completeBy:1, dateStarted:1, dateCompleted:1, checkedOut:1, dueDate:1, sentAt:1, invoiceNumber:1, invoiceDate:1, hours:1, rate:1, materialsCost:1, corrigoLabor:1, corrigoMaterial:1, invoiceTotal:1, invoiceAmount:1, corrigoTotal:1, paidAmount:1, paidDate:1, paidAt:1, repairCategory:1, repairCode:1, submittedBy:1, disputeReason:1, disputedAmount:1, description:1, emailJobDescription:1, emailSummary:1, emailExpandedWorkDescription:1, workDescription:1, comment:1, appWorkDescription:1, appComment:1, corrigoWorkDescription:1, prewrittenDescription:1, jobDescription:1, completedSummary:1, descriptionNote:1, sentAtNote:1, corrigoAccepted:1, corrigoAcceptedAt:1, acceptedAt:1, corrigoUrl:1, emailSubject:1, paidEmailSubject:1, disputeEmailSubject:1, cruChatScreenshotUrl:1, corrigoProofUrl:1 };
+
+function woSearchNorm(s){
+  return String(s == null ? '' : s).replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-').toLowerCase().replace(/[\s-]+/g, '');
+}
+function woSearchBlank(v){ return v == null || v === '' || (Array.isArray(v) && !v.length); }
+function woSearchSame(a, b){ return String(a == null ? '' : a).replace(/\s+/g, ' ').trim() === String(b == null ? '' : b).replace(/\s+/g, ' ').trim(); }
+function woSearchAbs(u){
+  u = String(u == null ? '' : u).replace(/&amp;/g, '&').trim();
+  if (!u) return '';
+  if (u.indexOf('data:') === 0) return u;
+  if (/^https?:/i.test(u)) return u.replace('https://raw.githubusercontent.com/Simzy420/big-brain-ape-dashboard/main/', 'https://simzy420.github.io/big-brain-ape-dashboard/');
+  if (u.charAt(0) === '/') return '';
+  return 'https://simzy420.github.io/big-brain-ape-dashboard/' + u.replace(/^\.\//, '');
+}
+function woSearchMoney(v){
+  if (woSearchBlank(v)) return '';
+  const n = parseFloat(String(v).replace(/[$,]/g, ''));
+  if (isNaN(n)) return String(v);
+  return typeof fmtMoney === 'function' ? fmtMoney(n) : ('$' + n.toFixed(2));
+}
+function woSearchWhen(v){
+  if (woSearchBlank(v)) return '';
+  try { const s = shortDate(v); if (s) return s; } catch(e) {}
+  return String(v);
+}
+function woSearchPay(w){
+  const corrigo = String(w.corrigoStatus || '').toLowerCase();
+  const status = String(w.status || '').toLowerCase();
+  if (corrigo === 'paid' || status === 'paid' || !woSearchBlank(w.paidAmount) || w.paidAt || w.paidDate) return 'Paid';
+  if (!woSearchBlank(w.invoiceNumber) || !woSearchBlank(w.invoiceTotal) || !woSearchBlank(w.invoiceAmount) || !woSearchBlank(w.corrigoTotal)) return 'Unpaid';
+  return 'Not invoiced';
+}
+function woSearchAbsorb(dst, src, skip){
+  if (!src || typeof src !== 'object') return;
+  const bStatus = String(src.status || '').toLowerCase();
+  if ((WO_SEARCH_STAGE[bStatus] || 0) > (WO_SEARCH_STAGE[String(dst.status || '').toLowerCase()] || 0)) dst.status = src.status;
+  if (src.corrigoStatus && (String(src.corrigoStatus).toLowerCase() === 'paid' || !dst.corrigoStatus)) dst.corrigoStatus = src.corrigoStatus;
+  Object.keys(src).forEach(k => {
+    if (k === 'status' || k === 'corrigoStatus' || k === '_alts' || (skip && skip[k])) return;
+    const b = src[k];
+    if (woSearchBlank(b)) return;
+    if (k === 'appPayload' && b && typeof b === 'object') { woSearchAbsorb(dst, b, skip); return; }
+    if (k === 'number') { if (String(b).length > String(dst.number || '').length) dst.number = b; return; }
+    if (Array.isArray(b)) {
+      const base = Array.isArray(dst[k]) ? dst[k].slice() : [];
+      b.forEach(item => {
+        const sig = typeof item === 'string' ? item : JSON.stringify(item);
+        if (!base.some(x => (typeof x === 'string' ? x : JSON.stringify(x)) === sig)) base.push(item);
+      });
+      dst[k] = base;
+      return;
+    }
+    if (typeof b === 'object') { if (woSearchBlank(dst[k])) dst[k] = b; return; }
+    if (woSearchBlank(dst[k])) { dst[k] = b; return; }
+    if (woSearchSame(dst[k], b)) return;
+    if (k === 'emailContent' || k === 'paidEmailContent' || k === 'emailHtml' || k === 'disputeEmailContent') {
+      if (String(b).length > String(dst[k]).length) dst[k] = b;
+      return;
+    }
+    if (!dst._alts) dst._alts = {};
+    const list = dst._alts[k] || (dst._alts[k] = []);
+    const text = String(b);
+    if (!list.some(x => woSearchSame(x, text))) list.push(text);
+  });
+}
+function woSearchNote(slot, text){
+  text = String(text || '').trim();
+  if (!text || slot.notes.indexOf(text) >= 0) return;
+  slot.notes.push(text);
+}
+function woSearchCatalog(){
+  const map = {};
+  function slot(num){
+    const key = typeof normWo === 'function' ? normWo(num) : woSearchNorm(num);
+    if (!key) return null;
+    if (!map[key]) map[key] = { key: key, w: { number: String(num) }, aliases: [], places: [], actions: [], notes: [] };
+    const s = map[key];
+    const n = String(num == null ? '' : num).trim();
+    if (n && s.aliases.indexOf(n) < 0) s.aliases.push(n);
+    if (n.length > String(s.w.number || '').length) s.w.number = n;
+    return s;
+  }
+  (Array.isArray(LAST_SERVER_JOBS_ALL) ? LAST_SERVER_JOBS_ALL : []).forEach(w => { if (w && w.number != null) { const s = slot(w.number); if (s) woSearchAbsorb(s.w, w); } });
+  (Array.isArray(LAST_SERVER_JOBS) ? LAST_SERVER_JOBS : []).forEach(w => { if (w && w.number != null) { const s = slot(w.number); if (s) woSearchAbsorb(s.w, w); } });
+  WO_SEARCH_BUCKETS.forEach(pair => {
+    getData(pair[1]).forEach(w => {
+      if (!w || w.number == null) return;
+      const s = slot(w.number);
+      if (!s) return;
+      woSearchAbsorb(s.w, w);
+      if (s.places.indexOf(pair[0]) < 0) s.places.push(pair[0]);
+    });
+  });
+  (Array.isArray(LAST_SERVER_ACTIONS) ? LAST_SERVER_ACTIONS : []).forEach(a => {
+    if (!a || a.number == null) return;
+    const s = slot(a.number);
+    if (!s) return;
+    woSearchAbsorb(s.w, a, { action:1, deviceId:1, deviceName:1, updatedAt:1, number:1 });
+    s.actions.push(a);
+  });
+  (Array.isArray(LAST_OVERRIDES) ? LAST_OVERRIDES : []).forEach(o => {
+    if (!o || o.number == null) return;
+    const s = slot(o.number);
+    if (!s) return;
+    if (o.wo) woSearchAbsorb(s.w, o.wo);
+    if (o.fill) woSearchAbsorb(s.w, o.fill);
+    woSearchNote(s, o.reason);
+    if (o.removed) woSearchNote(s, 'This number is kept off the lists.');
+    if (o.renameTo) woSearchNote(s, 'Renamed to ' + o.renameTo);
+  });
+  Object.keys(PREWRITTEN || {}).forEach(k => { if (map[k] && woSearchBlank(map[k].w.prewrittenDescription)) map[k].w.prewrittenDescription = PREWRITTEN[k]; });
+  Object.keys(CORRIGO_PROOF || {}).forEach(n => { slot(n); });
+  return map;
+}
+function woSearchHits(q){
+  const map = woSearchCatalog();
+  const hits = [];
+  Object.keys(map).forEach(key => {
+    const slot = map[key];
+    const nums = slot.aliases.concat([slot.w.number, slot.w.corrigoWoNumber]);
+    if (nums.some(n => { const k = woSearchNorm(n); return k && k.indexOf(q) >= 0; })) hits.push(slot);
+  });
+  hits.sort((a, b) => String(a.w.number).localeCompare(String(b.w.number)));
+  return hits;
+}
+function woSearchPics(w){
+  const out = [], seen = {};
+  const add = src => { const abs = woSearchAbs(src); if (!abs || seen[abs]) return; seen[abs] = 1; out.push(abs); };
+  try { if (typeof sentPhotoSrcs === 'function') sentPhotoSrcs(w).forEach(add); } catch(e) {}
+  (Array.isArray(w.photos) ? w.photos : []).forEach(p => { if (!p) return; add(typeof p === 'string' ? p : (p.url || p.data || '')); });
+  if (w.photo) add(typeof w.photo === 'string' ? w.photo : (w.photo.url || w.photo.data || ''));
+  (Array.isArray(w.images) ? w.images : []).forEach(add);
+  add(w.image);
+  return out;
+}
+function woSearchProofs(w){
+  const out = [], seen = {};
+  const add = (src, label) => { const abs = woSearchAbs(src); if (!abs || seen[abs]) return; seen[abs] = 1; out.push({ src: abs, label: label || 'Proof' }); };
+  try {
+    if (typeof proofFor === 'function') proofFor(w.number).forEach(e => add(e && e.url, (e && e.action === 'declined' ? 'Declined in Corrigo' : 'Accepted in Corrigo') + (e && e.note ? ' — ' + e.note : '')));
+    if (typeof cruFor === 'function') cruFor(w.number, w).forEach(e => add(e && e.url, 'Proof it was submitted' + (e && e.note ? ' — ' + e.note : '')));
+  } catch(e) {}
+  add(w.corrigoProofUrl, 'Corrigo proof');
+  add(w.cruChatScreenshotUrl, 'CruChat after the invoice was submitted');
+  return out;
+}
+function woSearchReceipts(w){
+  const out = [], seen = {};
+  (Array.isArray(w.corrigoReceiptScreenshots) ? w.corrigoReceiptScreenshots : []).forEach(s => {
+    const abs = woSearchAbs(s);
+    if (!abs || seen[abs]) return;
+    seen[abs] = 1;
+    out.push(abs);
+  });
+  return out;
+}
+function woSearchThumbs(srcs){
+  if (!srcs.length) return '';
+  return '<div class="wo-shots">' + srcs.map(src => '<img src="' + escHtml(src) + '" alt="Work order photo" loading="lazy" onclick="openPhotoFull(this.src)">').join('') + '</div>';
+}
+function woSearchDossier(slot, many){
+  const w = slot.w;
+  const seen = {};
+  const block = (label, val) => {
+    const t = String(val == null ? '' : val).trim();
+    if (!t) return '';
+    const k = t.replace(/\s+/g, ' ').toLowerCase();
+    if (seen[k]) return '';
+    seen[k] = 1;
+    return '<div class="wo-k">' + escHtml(label) + '</div><div class="wo-v">' + escHtml(t) + '</div>';
+  };
+  const alts = (key, label) => ((w._alts && w._alts[key]) || []).map(t => block(label, t)).join('');
+  const pay = woSearchPay(w);
+  const payClass = pay === 'Paid' ? 'paid' : (pay === 'Unpaid' ? 'unpaid' : 'none');
+  const where = slot.places.length ? slot.places.join(', ') : (WO_SEARCH_STATUS[String(w.status || '').toLowerCase()] || 'Not on a list');
+  let html = '';
+  if (many) html += '<button type="button" class="wo-search-back">All matches</button>';
+  html += '<div class="wo-dossier">';
+  html += '<h2>' + escHtml(w.number || '') + '</h2>';
+  html += '<div class="wo-pay ' + payClass + '">' + escHtml(pay) + '</div>';
+  html += block('On these lists', where);
+  if (w.corrigoStatus) html += block('Corrigo status', w.corrigoStatus);
+  if (w.corrigoWoNumber && !woSearchSame(w.corrigoWoNumber, w.number)) html += block('Corrigo work order #', w.corrigoWoNumber);
+  const loc = (typeof fmtLoc === 'function' && w.location) ? fmtLoc(w.location) : (w.location ? escHtml(w.location) : '');
+  if (loc) html += '<div class="wo-k">Location</div><div class="wo-v">' + loc + '</div>';
+  html += block('Property', w.property);
+  html += block('Customer', w.customer);
+  html += block('Requested by', w.requestedBy);
+  html += block('Service contact', w.serviceContact);
+  html += block('IVR code', w.ivrCode);
+  html += block('Priority', w.priority);
+  html += block('Type', w.type);
+  html += block('Not to exceed', woSearchMoney(w.estimatedAmount) || (String(w.date || '').indexOf('DO NOT EXCEED') >= 0 ? w.date : ''));
+  if (w.bidAmount) html += block('Bid', woSearchMoney(w.bidAmount));
+  html += block('Created', woSearchWhen(w.dateCreated));
+  html += block('Accept or reject by', woSearchWhen(w.acceptBy));
+  html += block('On site by', woSearchWhen(w.onSiteBy));
+  html += block('Complete by', woSearchWhen(w.completeBy));
+  html += block('Date started', woSearchWhen(w.dateStarted));
+  html += block('Date completed', woSearchWhen(w.dateCompleted));
+  html += block('Checked out', woSearchWhen(w.checkedOut));
+  html += block('Due', woSearchWhen(w.dueDate));
+  html += block('Sent', woSearchWhen(w.sentAt));
+  html += block('Invoice #', w.invoiceNumber);
+  html += block('Invoice date', woSearchWhen(w.invoiceDate));
+  html += block('Hours', w.hours);
+  html += block('Rate', w.rate ? (woSearchMoney(w.rate) + '/hr') : '');
+  html += block('Materials', woSearchBlank(w.materialsCost) ? '' : woSearchMoney(w.materialsCost));
+  const labor = !woSearchBlank(w.corrigoLabor) ? w.corrigoLabor : ((parseFloat(w.hours) || 0) * (parseFloat(w.rate) || 0));
+  html += block('Labor', labor ? woSearchMoney(labor) : '');
+  html += block('Corrigo labor', woSearchMoney(w.corrigoLabor));
+  html += block('Corrigo material', woSearchMoney(w.corrigoMaterial));
+  html += block('Invoice total', woSearchMoney(w.invoiceTotal));
+  html += block('Invoice amount', woSearchMoney(w.invoiceAmount));
+  html += block('Corrigo total', woSearchMoney(w.corrigoTotal));
+  html += block('Paid amount', woSearchMoney(w.paidAmount));
+  html += block('Paid date', woSearchWhen(w.paidDate || w.paidAt));
+  html += block('Repair category', w.repairCategory);
+  html += block('Repair code', w.repairCode);
+  html += block('Submitted by', w.submittedBy);
+  html += block('Dispute reason', w.disputeReason);
+  html += block('Disputed amount', woSearchMoney(w.disputedAmount));
+  let decided = '';
+  try { decided = decisionFor(w.number) || ''; } catch(e) {}
+  html += block('This phone chose', decided);
+  const job = (typeof emailJobDesc === 'function') ? emailJobDesc(w) : (w.emailJobDescription || '');
+  html += block('Job description', job);
+  html += alts('description', 'Other job description');
+  const cleaned = (typeof cleanDesc === 'function') ? cleanDesc(w.description || '') : (w.description || '');
+  html += block('Work order description', cleaned || w.description);
+  html += block('Email summary', w.emailSummary || ((typeof buildEmailSummaryText === 'function') ? buildEmailSummaryText(w) : ''));
+  html += block('Expanded description', w.emailExpandedWorkDescription);
+  html += block('Work done', w.workDescription);
+  html += alts('workDescription', 'Other work done text');
+  html += block('Comment', w.comment);
+  html += alts('comment', 'Other comment');
+  html += block('Work done in the app', w.appWorkDescription);
+  html += block('App comment', w.appComment);
+  html += block('Work done left in Corrigo', w.corrigoWorkDescription);
+  html += block('Pre-written description', w.prewrittenDescription || (PREWRITTEN && PREWRITTEN[slot.key]) || '');
+  html += block('Job note', w.jobDescription);
+  html += block('Completed summary', w.completedSummary);
+  html += block('Description note', w.descriptionNote);
+  html += block('Sent note', w.sentAtNote);
+  const pics = woSearchPics(w);
+  const receipts = woSearchReceipts(w);
+  const proofs = woSearchProofs(w);
+  if (pics.length) html += '<div class="wo-k">Job photos — tap to enlarge</div>' + woSearchThumbs(pics);
+  else html += block('Job photos', 'None saved');
+  if (receipts.length) html += '<div class="wo-k">Corrigo invoice screenshots — tap to enlarge</div>' + woSearchThumbs(receipts);
+  else html += block('Corrigo invoice screenshots', 'None saved');
+  if (proofs.length) {
+    html += '<div class="wo-k">Proof photos — tap to enlarge</div>' + woSearchThumbs(proofs.map(p => p.src));
+    proofs.forEach(p => { if (p.label) html += block('Proof', p.label); });
+  } else html += block('Proof photos', 'None saved');
+  [w.image].concat(Array.isArray(w.images) ? w.images : []).forEach(s => {
+    s = String(s || '').trim();
+    if (s.charAt(0) === '/' && !woSearchAbs(s)) html += block('Saved file', s);
+  });
+  if (w.corrigoAccepted === true || w.acceptedAt || w.corrigoAcceptedAt) html += block('Accepted in Corrigo', woSearchWhen(w.corrigoAcceptedAt || w.acceptedAt) || 'Yes');
+  const link = woSearchAbs(w.corrigoUrl);
+  if (link) html += '<div class="wo-k">Corrigo link</div><div class="wo-v"><a href="' + escHtml(link) + '" target="_blank" rel="noopener" style="color:#7dd3fc;">Open in Corrigo</a></div>';
+  if (w.emailSubject || w.emailContent) {
+    html += block('Original email', w.emailSubject || 'Saved');
+    if (w.emailContent) html += '<button type="button" class="email-btn wo-mail" data-kind="job">View original email</button>';
+  }
+  if (w.paidEmailSubject || w.paidEmailContent) {
+    html += block('Paid email', w.paidEmailSubject || 'Saved');
+    if (w.paidEmailContent) html += '<button type="button" class="email-btn wo-mail" data-kind="paid">View paid email</button>';
+  }
+  if (w.disputeEmailContent) html += '<button type="button" class="email-btn wo-mail" data-kind="dispute">View dispute email</button>';
+  slot.actions.slice().sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))).forEach(a => {
+    html += block('Phone activity', [a.action || 'update', a.deviceName || 'a phone', a.updatedAt ? woSearchWhen(a.updatedAt) : ''].filter(Boolean).join(' · '));
+  });
+  slot.notes.forEach(n => { html += block('Note', n); });
+  try {
+    if (typeof isSentDeleted === 'function' && isSentDeleted(w.number)) html += block('Note', 'Removed from the Submitted list on this phone');
+    if (typeof isPaidDeleted === 'function' && isPaidDeleted(w.number)) html += block('Note', 'Removed from the Paid list on this phone');
+    if (typeof isCompletedDeleted === 'function' && isCompletedDeleted(w.number)) html += block('Note', 'Removed from the Completed list on this phone');
+  } catch(e) {}
+  Object.keys(w).forEach(k => {
+    if (WO_SEARCH_SKIP[k] || k.charAt(0) === '_' || k === 'location' || k === 'description') return;
+    const v = w[k];
+    if (typeof v === 'boolean') { if (v) html += block(k.replace(/([A-Z])/g, ' $1'), 'Yes'); return; }
+    if (v == null || v === '' || Array.isArray(v) || typeof v === 'object') return;
+    const s = String(v).trim();
+    if (!s || s === 'null' || s === 'undefined') return;
+    html += block(k.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase()), s.length > 900 ? s.slice(0, 900) + '…' : s);
+  });
+  html += '</div>';
+  return html;
+}
+function woSearchChrome(hide){
+  const tabs = document.querySelector('.tabs');
+  const main = document.getElementById('inbox') && document.getElementById('inbox').parentElement;
+  const notify = document.getElementById('notifyBox');
+  const reload = document.querySelector('header button.big');
+  const total = document.getElementById('totalPaid');
+  if (!tabs || !main) return;
+  if (hide) {
+    if (!woSearchHidden) woSearchHidden = { tabs: tabs.style.display, main: main.style.display, notify: notify ? notify.style.display : '', reload: reload ? reload.style.display : '', total: total ? total.style.display : '' };
+    tabs.style.display = 'none';
+    main.style.display = 'none';
+    if (notify) notify.style.display = 'none';
+    if (reload) reload.style.display = 'none';
+    if (total) total.style.display = 'none';
+  } else if (woSearchHidden) {
+    tabs.style.display = woSearchHidden.tabs;
+    main.style.display = woSearchHidden.main;
+    if (notify) notify.style.display = woSearchHidden.notify;
+    if (reload) reload.style.display = woSearchHidden.reload;
+    if (total) total.style.display = woSearchHidden.total;
+    woSearchHidden = null;
+    try { if (typeof woPushRefresh === 'function') woPushRefresh(); } catch(e) {}
+  }
+}
+function woSearchOpenMail(kind){
+  const hit = (window.WO_SEARCH_HITS || []).find(h => h.key === woSearchPick) || (window.WO_SEARCH_HITS || [])[0];
+  const w = hit && hit.w;
+  if (!w) return;
+  const content = kind === 'paid' ? w.paidEmailContent : (kind === 'dispute' ? w.disputeEmailContent : w.emailContent);
+  const subject = kind === 'paid' ? w.paidEmailSubject : (kind === 'dispute' ? (w.disputeEmailSubject || w.emailSubject) : w.emailSubject);
+  if (!String(content || '').trim()) { alert('No email is saved for this work order.'); return; }
+  const sub = document.getElementById('emailModalSubject');
+  const body = document.getElementById('emailModalBody');
+  if (sub) sub.textContent = subject || '(no subject)';
+  try { renderEmailSummary(w); } catch(e) {}
+  if (body) { body.textContent = content; body.scrollTop = 0; }
+  const modal = document.getElementById('emailModal');
+  if (modal) modal.classList.add('show');
+}
+function woSearchRender(){
+  const input = document.getElementById('woSearchInput');
+  const panel = document.getElementById('woSearchPanel');
+  if (!input || !panel) return;
+  const q = woSearchNorm(input.value);
+  if (!q) {
+    panel.style.display = 'none';
+    panel.innerHTML = '';
+    window.WO_SEARCH_HITS = [];
+    woSearchPick = '';
+    woSearchChrome(false);
+    return;
+  }
+  const opening = panel.style.display === 'none';
+  const hits = woSearchHits(q);
+  window.WO_SEARCH_HITS = hits;
+  let html = '';
+  if (!hits.length) html = '<div class="wo-dossier"><p class="wo-v" style="font-weight:800;margin:0;">No work order found</p></div>';
+  else if (hits.length === 1) { woSearchPick = hits[0].key; html = woSearchDossier(hits[0], false); }
+  else if (woSearchPick && hits.some(h => h.key === woSearchPick)) html = woSearchDossier(hits.find(h => h.key === woSearchPick), true);
+  else {
+    woSearchPick = '';
+    html = hits.map(h => {
+      const pay = woSearchPay(h.w);
+      const where = h.places.length ? h.places.join(', ') : (WO_SEARCH_STATUS[String(h.w.status || '').toLowerCase()] || '');
+      const loc = h.w.location ? String(h.w.location).replace(/\s+/g, ' ').trim() : '';
+      return '<button type="button" class="wo-search-hit" data-key="' + escHtml(h.key) + '"><strong>' + escHtml(h.w.number || '') + '</strong><small>' + escHtml([where, pay, loc].filter(Boolean).join(' · ')) + '</small></button>';
+    }).join('');
+  }
+  panel.innerHTML = html;
+  panel.style.display = 'block';
+  woSearchChrome(true);
+  if (opening) { try { window.scrollTo(0, 0); } catch(e) {} }
+}
+function woSearchClear(){
+  const input = document.getElementById('woSearchInput');
+  if (!input) return;
+  input.value = '';
+  woSearchPick = '';
+  woSearchRender();
+}
+(function(){
+  const input = document.getElementById('woSearchInput');
+  const clear = document.getElementById('woSearchClear');
+  const panel = document.getElementById('woSearchPanel');
+  if (input) {
+    input.addEventListener('input', function(){ woSearchPick = ''; woSearchRender(); });
+    input.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); try { input.blur(); } catch(err) {} } });
+  }
+  if (clear) clear.addEventListener('click', function(){ woSearchClear(); });
+  if (panel) panel.addEventListener('click', function(e){
+    const hit = e.target.closest && e.target.closest('.wo-search-hit');
+    if (hit) { woSearchPick = hit.getAttribute('data-key') || ''; woSearchRender(); return; }
+    const back = e.target.closest && e.target.closest('.wo-search-back');
+    if (back) { woSearchPick = ''; woSearchRender(); return; }
+    const mail = e.target.closest && e.target.closest('.wo-mail');
+    if (mail) woSearchOpenMail(mail.getAttribute('data-kind') || 'job');
+  });
+  if (typeof decorateProof === 'function') {
+    const prevProof = decorateProof;
+    decorateProof = function(){
+      const result = prevProof.apply(this, arguments);
+      try {
+        const box = document.getElementById('woSearchInput');
+        if (box && woSearchNorm(box.value)) woSearchRender();
+      } catch(e) {}
+      return result;
+    };
+  }
 })();
 </script>
 </body>
