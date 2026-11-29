@@ -77,7 +77,7 @@ test('latest-state.json schema', () => {
 });
 
 test('workspace latest-state.json schema', () => {
-  const st = JSON.parse(readFileSync('../latest-state.json', 'utf8'));
+  const st = JSON.parse(readFileSync(new URL('../latest-state.json', import.meta.url), 'utf8'));
   assert.equal(typeof st.lastRun, 'string');
   assert.ok(st.lastRun.includes('2026-11-2'), 'lastRun current');
   // Older runs wrote a nested portfolio block; current runs write the same
