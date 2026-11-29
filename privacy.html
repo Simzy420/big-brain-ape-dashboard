@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy — Corrigo Work Order App</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0f1115; color: #e8eaed; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; }
+  p, li { color: #c7ccd3; }
+  .meta { color: #8b949e; font-size: 14px; }
+  ul { padding-left: 20px; }
+  a { color: #6cb6ff; }
+  code { background: #1b2029; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+  nav { margin-top: 32px; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Privacy Policy</h1>
+  <p class="meta">Corrigo Work Order App · SIMS Construction · Last updated November 29, 2026</p>
+
+  <p>The Corrigo Work Order App ("the app") is a private, single-user tool used by SIMS Construction to track, accept, decline, and invoice Corrigo work orders. This page explains what data the app touches and what happens to it.</p>
+
+  <h2>What the app reads from Google</h2>
+  <p>When you sign in with Google, the app requests only the Gmail access it needs to do its job:</p>
+  <ul>
+    <li><code>gmail.modify</code> — read incoming Corrigo notification emails, attach labels, and mark messages as processed so they are not imported twice.</li>
+    <li><code>gmail.send</code> — send work-order and invoice emails from the same Gmail account.</li>
+    <li>Basic profile and email address — to know which mailbox is connected.</li>
+  </ul>
+  <p>Nothing else in the mailbox is read, and no other Google service is accessed.</p>
+
+  <h2>What the app does with it</h2>
+  <ul>
+    <li>Work-order and invoice details found in emails are copied into a private data file that renders the app's screen.</li>
+    <li>Gmail labels are added or removed to track which messages have been handled.</li>
+    <li>Emails are sent with the same account to submit work orders and invoices.</li>
+    <li>Google OAuth tokens are stored on the server that runs the app, so it can keep working without a login prompt.</li>
+  </ul>
+  <p>Data is used only for this work. It is not sold, shared with advertisers, or used to train any model.</p>
+
+  <h2>Where data lives</h2>
+  <ul>
+    <li>App data and tokens live on a private server owned by SIMS Construction, plus the connected Gmail account itself.</li>
+    <li>Files may be mirrored to a private GitHub Pages site so the app can be opened from a phone.</li>
+    <li>Google may retain its own logs of API calls under Google's privacy policy.</li>
+  </ul>
+
+  <h2>Retention and deletion</h2>
+  <p>Data is kept while the app is in use. You can revoke the app's access at any time at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>; once revoked, the app can no longer read or send mail. Deleting the app's data files and tokens removes what it stored locally.</p>
+
+  <h2>Limited use</h2>
+  <p>The app's use of Gmail data follows the Google API Services User Data Policy, including the Limited Use requirements: Gmail data is used only to provide the app's own features.</p>
+
+  <h2>Third parties</h2>
+  <p>No third-party analytics, ad networks, or trackers are used. Email transport is Gmail. Hosting is GitHub Pages and the private server noted above.</p>
+
+  <h2>Children</h2>
+  <p>The app is a business tool and is not directed at children under 13.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the updated date above changes with it.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or deletion requests: <a href="mailto:caseylsims@gmail.com">caseylsims@gmail.com</a></p>
+
+  <nav><a href="terms.html">Terms of Service</a> · <a href="corrigo-app.html">Open the app</a></nav>
+</main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+name: App check
+
+# Only real code changes run the browser tests. Feed/data commits are skipped so
+# this never fires 30 times a day; the live-app health cron covers runtime breaks.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - 'corrigo-app.html'
+      - 'wo.html'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'push-api/**'
+      - 'tests/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'corrigo-version.json'
+      - '.github/workflows/app-check.yml'
+
+concurrency:
+  group: app-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Sync version file to APP_VERSION
+        run: |
+          set -euo pipefail
+          V="$(grep -oP "const APP_VERSION = '\K[^']+" corrigo-app.html)"
+          test -n "$V"
+          printf '{"version":"%s"}' "$V" > corrigo-version.json
+          echo "version file -> $V"
+      # ubuntu-latest ships Chrome, so nothing is downloaded at run time.
+      - name: Unit tests (no browser)
+        run: npm test
+      - name: Browser tests
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm run test:ui

@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import puppeteer from 'puppeteer-core';
 import { boiseHour, calendarDaysUntil, dueNotifications, parseBoise, placeOf } from '../push-api/due.js';
 import { createHandler } from '../push-api/http.js';
 import { runDue } from '../push-api/remind.js';
@@ -218,80 +216,4 @@ test('the installed app has a standalone manifest, icons, and a notification but
   assert.notEqual(appVersion, 'v60-202611231830');
   const api = html.match(/var WO_PUSH_API = '([^']+)'/)[1];
   assert.match(api, /^https:\/\/[a-z0-9-]+\.up\.railway\.app$/);
-});
-
-function chromePath() {
-  if (process.env.CHROME_PATH && existsSync(process.env.CHROME_PATH)) return process.env.CHROME_PATH;
-  for (const candidate of ['/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/local/bin/google-chrome', '/usr/bin/chromium']) {
-    if (existsSync(candidate)) return candidate;
-  }
-  return execFileSync('which', ['google-chrome'], { encoding: 'utf8' }).trim();
-}
-
-test('the notification button follows whether the phone is on the Home Screen', async () => {
-  const server = http.createServer((req, res) => {
-    const name = (req.url || '/').split('?')[0];
-    const file = name === '/' ? '/corrigo-app.html' : name;
-    const target = path.join(new URL('..', import.meta.url).pathname, file);
-    if (!existsSync(target) || !target.startsWith(new URL('..', import.meta.url).pathname)) {
-      res.writeHead(404);
-      res.end('missing');
-      return;
-    }
-    const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.json') ? 'application/json' : file.endsWith('.png') ? 'image/png' : 'text/html';
-    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
-    res.end(readFileSync(target));
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const origin = 'http://127.0.0.1:' + server.address().port;
-  const browser = await puppeteer.launch({ executablePath: chromePath(), headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
-  try {
-    async function open(userAgent) {
-      const page = await browser.newPage();
-      if (userAgent) await page.setUserAgent(userAgent);
-      await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-      await page.setRequestInterception(true);
-      page.on('request', req => {
-        const url = req.url();
-        if (url.startsWith(origin)) { req.continue(); return; }
-        if (/corrigo-version\.json/.test(url)) {
-          req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ version: versionFile.version }) });
-          return;
-        }
-        if (/work-orders\.json|corrigo-overrides|corrigo-actions|corrigo-proof|corrigo-prewritten/.test(url)) {
-          req.respond({ status: 200, contentType: 'application/json', body: url.includes('work-orders') ? '[]' : '{}' });
-          return;
-        }
-        req.abort();
-      });
-      const errors = [];
-      page.on('pageerror', err => errors.push(String(err)));
-      await page.goto(origin + '/corrigo-app.html', { waitUntil: 'domcontentloaded', timeout: 20000 });
-      await page.waitForFunction(() => document.getElementById('notifyBox') && document.getElementById('notifyBox').style.display === 'block', { timeout: 10000 });
-      const state = await page.evaluate(() => ({
-        help: document.getElementById('notifyIosHelp').style.display,
-        button: document.getElementById('notifyOnBtn').style.display,
-        testBtn: document.getElementById('notifyTestBtn').style.display,
-        helpText: document.getElementById('notifyIosHelp').innerText,
-        version: document.getElementById('appVersion').textContent
-      }));
-      await page.close();
-      return { state, errors };
-    }
-    const desktop = await open('');
-    assert.deepEqual(desktop.errors, []);
-    assert.equal(desktop.state.button, 'block');
-    assert.equal(desktop.state.help, 'none');
-    assert.equal(desktop.state.testBtn, 'none');
-    assert.equal(desktop.state.version, versionFile.version);
-    const iphone = await open('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1');
-    assert.deepEqual(iphone.errors, []);
-    assert.equal(iphone.state.button, 'none');
-    assert.equal(iphone.state.help, 'block');
-    assert.match(iphone.state.helpText, /Share button/);
-    assert.match(iphone.state.helpText, /Add to Home Screen/);
-  } finally {
-    await browser.close();
-    await new Promise(resolve => server.close(resolve));
-  }
 });

@@ -3277,16 +3277,24 @@ function woPushExisting() {
     return reg.pushManager.getSubscription();
   }).catch(function () { return null; });
 }
+function woPushSettled() {
+  var box = document.getElementById('notifyBox');
+  if (box) box.dataset.ready = '1';
+}
 function woPushRefresh() {
   var ios = woPushIos();
   var standalone = woPushStandalone();
   var box = document.getElementById('notifyBox');
-  if (box) box.style.display = 'block';
+  if (box) {
+    box.style.display = 'block';
+    delete box.dataset.ready;
+  }
   if (ios && !standalone) {
     woPushSet('notifyIosHelp', true);
     woPushSet('notifyOnBtn', false);
     woPushSet('notifyTestBtn', false);
     woPushMsg('');
+    woPushSettled();
     return;
   }
   woPushSet('notifyIosHelp', false);
@@ -3294,6 +3302,7 @@ function woPushRefresh() {
     woPushSet('notifyOnBtn', false);
     woPushSet('notifyTestBtn', false);
     woPushMsg('This phone needs iOS 16.4 or newer, opened from the Home Screen icon.');
+    woPushSettled();
     return;
   }
   woPushExisting().then(function (sub) {
@@ -3306,9 +3315,11 @@ function woPushRefresh() {
       woPushSet('notifyTestBtn', false);
       woPushMsg('');
     }
+    woPushSettled();
   }).catch(function () {
     woPushSet('notifyOnBtn', true);
     woPushSet('notifyTestBtn', false);
+    woPushSettled();
   });
 }
 function woPushTurnOn() {

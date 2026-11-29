@@ -1,7 +1,8 @@
 {
   "private": true,
   "scripts": {
-    "test": "node --test --test-concurrency=1 --test-timeout=120000 tests/wo-push.test.mjs tests/corrigo-inbox.test.mjs"
+    "test": "node --test --test-concurrency=1 --test-timeout=120000 tests/wo-push.test.mjs tests/trading-state.test.mjs",
+    "test:ui": "node --test --test-concurrency=1 --test-timeout=180000 tests/notify-panel.test.mjs tests/corrigo-inbox.test.mjs tests/wo-page.test.mjs"
   },
   "devDependencies": {
     "puppeteer-core": "24.43.1"
