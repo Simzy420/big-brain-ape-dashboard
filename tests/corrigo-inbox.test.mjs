@@ -838,7 +838,7 @@ test('Almost Due uses the 3-day accept and complete deadlines', async () => {
   const acceptedByNum = Object.fromEntries(view.acceptedCards.filter(c => c.num).map(c => [c.num, c]));
   const overdueByNum = Object.fromEntries(view.overdueCards.filter(c => c.num).map(c => [c.num, c]));
   assert.ok(inboxByNum['J5991021-00465'], 'J5991021-00465 should stay in Inbox');
-  assert.equal(inboxByNum['J5991021-00465'].warn, true);
+  assert.equal(inboxByNum['J5991021-00465'].warn, false);
   assert.ok(overdueByNum['J5991021-00465'], 'J5991021-00465 should be on Overdue');
   assert.match(overdueByNum['J5991021-00465'].text, /overdue/);
   assert.equal(overdueByNum['J5991021-00465'].overdue, true);
@@ -847,7 +847,7 @@ test('Almost Due uses the 3-day accept and complete deadlines', async () => {
   assert.equal(overdueByNum['J5991021-00465'].decline, true);
   assert.equal(overdueByNum['J5991021-00465'].unaccept, true);
   assert.ok(inboxByNum['J5015189-00435'], 'J5015189-00435 should stay in Inbox');
-  assert.equal(inboxByNum['J5015189-00435'].warn, true);
+  assert.equal(inboxByNum['J5015189-00435'].warn, view.expectedSoon !== 'overdue');
   if (view.expectedSoon === 'overdue') {
     assert.ok(overdueByNum['J5015189-00435']);
     assert.equal(overdueByNum['J5015189-00435'].accept, true);
@@ -868,6 +868,26 @@ test('Almost Due uses the 3-day accept and complete deadlines', async () => {
   assert.equal(inboxByNum['J0000000-00996'], undefined);
   assert.equal(inboxByNum['J0000000-00997'], undefined);
   assert.equal(inboxByNum['J0000000-00998'], undefined);
+  const opened = await page.evaluate(() => {
+    history.replaceState(null, '', location.pathname + '?tab=almost&wo=J0000000-00993');
+    window.__almostDueLinkApplied = false;
+    applyAlmostDueLink();
+    const tab = {
+      accepted: document.getElementById('accepted').style.display,
+      inbox: document.getElementById('inbox').style.display,
+      almost: document.getElementById('almostdue')
+    };
+    history.replaceState(null, '', location.pathname + '?wo=J0000000-00992');
+    window.__woPushFocused = false;
+    woPushFocus();
+    const card = [...document.querySelectorAll('#inbox .card')].find(c => c.innerText.includes('J0000000-00992'));
+    return { tab, inbox: document.getElementById('inbox').style.display, focused: !!(card && card.classList.contains('wo-focus')) };
+  });
+  assert.equal(opened.tab.accepted, 'block');
+  assert.equal(opened.tab.inbox, 'none');
+  assert.equal(opened.tab.almost, null);
+  assert.equal(opened.inbox, 'block');
+  assert.equal(opened.focused, true);
   await page.setViewport({ width: 320, height: 700, isMobile: true, hasTouch: true });
   const narrow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(narrow <= 1);

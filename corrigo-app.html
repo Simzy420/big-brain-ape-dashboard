@@ -23,7 +23,6 @@ h1 { margin:0; font-size:24px; }
 .stepwrap { display:flex; flex-direction:column; align-items:center; flex-shrink:0; }
 .steplabel { color:#facc15; font-size:16px; font-weight:800; margin-bottom:4px; white-space:nowrap; }
 .tab { background:#1c1c2e; border:0; color:#fff; border-radius:12px; padding:12px 14px; font-size:18px; font-weight:700; }
-#almostDueCount { display:inline-block; min-width:1.4em; margin-left:6px; padding:0 7px; border-radius:999px; background:#ff9f0a; color:#111; font-size:16px; line-height:1.35; text-align:center; vertical-align:1px; }
 .card.overdue { border:2px solid #ff3b30; }
 .due-flag { font-size:22px; font-weight:800; line-height:1.35; margin:8px 0; }
 .due-flag.soon { color:#ff9f0a; }
@@ -242,7 +241,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v69-202612012129</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
+<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v70-202612012135</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
 <div id="woSearchPanel" style="display:none"></div>
 <div id="notifyBox" class="wrap" style="display:none;padding-bottom:0">
   <p id="notifyTapBanner" class="card" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
@@ -263,7 +262,6 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 <div class="tabs">
   <div class="stepwrap"><div class="steplabel">Step 1 ⭐️</div><button class="tab" onclick="show('inbox')">Inbox <span id="inboxCount">0</span></button></div>
   <div class="stepwrap"><div class="steplabel">Step 2 ⭐️</div><button class="tab" onclick="show('accepted')">Accepted <span id="acceptedCount">0</span></button></div>
-  <button class="tab" id="almostDueTab" onclick="show('inbox')" style="display:none" hidden>⚠️ Almost Due <span id="almostDueCount">0</span></button>
   <button class="tab" onclick="show('bidding')">Bidding <span id="biddingCount">0</span></button>
   <button class="tab" onclick="show('overdue')">⏰ Overdue <span id="overdueCount">0</span></button>
   <button class="tab" onclick="show('disputed')">⚠️ Disputed <span id="disputedCount">0</span></button>
@@ -281,7 +279,6 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
   <div id="accepted" style="display:none"></div>
   <div id="declined" style="display:none"></div>
   <div id="bidding" style="display:none"></div>
-  <div id="almostdue" style="display:none"></div>
   <div id="overdue" style="display:none"></div>
   <div id="disputed" style="display:none"></div>
   <div id="resolved" style="display:none"></div>
@@ -392,7 +389,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v69-202612012129'; // v69: addedBy above NTE; almost-due ⚠️ stays in the normal tab; one card per WO number
+const APP_VERSION = 'v70-202612012135'; // v70: Almost Due tab is gone; ⚠️ uses that list and links open the job's own tab
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 function setSyncStatus(msg, color){
   try { localStorage.setItem('corrigo_last_sync_status', msg); } catch(e) {}
@@ -537,6 +534,7 @@ function handled(){
   return nums;
 }
 const ALMOST_DUE_MS = 3 * 24 * 60 * 60 * 1000;
+let ALMOST_DUE_NUMS = {};
 const CLOSED_WO_STATUS = { completed:1, submitted:1, sent_to_corrigo:1, paid:1, declined:1, resolved:1, disputed:1 };
 function mountainWallTime(year, month, day, hour, minute){
   const timeZone = 'America/Boise';
@@ -667,14 +665,72 @@ function overdueItems(now){
   out.sort(function(a, b){ return a.due - b.due; });
   return out;
 }
+function isAlmostTab(name){
+  const n = String(name || '').toLowerCase().replace(/[\s-]+/g, '_');
+  return n === 'almost' || n === 'almostdue' || n === 'almost_due';
+}
+function homeTabForNumber(num){
+  const want = String(num || '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s/g, '').toLowerCase();
+  if (!want) return '';
+  const buckets = [
+    ['inbox', 'corrigo_inbox'],
+    ['accepted', 'corrigo_accepted'],
+    ['bidding', 'corrigo_bidding'],
+    ['declined', 'corrigo_declined'],
+    ['disputed', 'corrigo_disputed'],
+    ['resolved', 'corrigo_resolved'],
+    ['finalize', 'corrigo_completed'],
+    ['completedtab', 'corrigo_submitted'],
+    ['senttocorrigo', 'corrigo_sent_to_corrigo'],
+    ['paid', 'corrigo_paid'],
+    ['inbox', 'corrigo_saved']
+  ];
+  for (let i = 0; i < buckets.length; i++) {
+    const hit = getData(buckets[i][1]).some(function(w){
+      return String(w && (w.number || w.id) || '').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s/g, '').toLowerCase() === want;
+    });
+    if (hit) return buckets[i][0];
+  }
+  return '';
+}
+const VISIBLE_TABS = ['inbox','accepted','declined','bidding','overdue','disputed','resolved','finalize','completedtab','senttocorrigo','paid','new','addwo','settings'];
+function revealTab(name){
+  VISIBLE_TABS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = id === name ? 'block' : 'none';
+  });
+  try { if (window.markTab) window.markTab(name); } catch (e) {}
+}
+function applyAlmostDueLink(){
+  if (window.__almostDueLinkApplied) return;
+  let tab = '';
+  try {
+    const q = new URLSearchParams(location.search);
+    tab = q.get('tab') || '';
+    if (!isAlmostTab(tab)) {
+      const hash = String(location.hash || '').replace(/^#/, '');
+      if (isAlmostTab(hash)) tab = hash;
+    }
+  } catch (e) { return; }
+  if (!isAlmostTab(tab)) { window.__almostDueLinkApplied = true; return; }
+  let wo = '';
+  try { wo = new URLSearchParams(location.search).get('wo') || ''; } catch (e) {}
+  const dest = homeTabForNumber(wo);
+  if (wo && !dest) return;
+  window.__almostDueLinkApplied = true;
+  revealTab(dest || 'inbox');
+}
 function show(name){
-  if (name==='almostdue') name = 'inbox';
-  ['inbox','accepted','declined','bidding','almostdue','overdue','disputed','resolved','finalize','completedtab','senttocorrigo','paid','new','addwo','settings'].forEach(id => document.getElementById(id).style.display = id===name ? 'block' : 'none');
+  if (isAlmostTab(name)) {
+    let dest = 'inbox';
+    try { dest = homeTabForNumber(new URLSearchParams(location.search).get('wo') || '') || 'inbox'; } catch (e) {}
+    name = dest;
+  }
+  revealTab(name);
   if (name==='inbox') render();
   if (name==='accepted') render();
   if (name==='declined') render();
   if (name==='bidding') render();
-  if (name==='almostdue') render();
   if (name==='overdue') render();
   if (name==='disputed') render();
   if (name==='resolved') render();
@@ -684,6 +740,7 @@ function show(name){
   if (name==='completedtab') render();
   if (name==='senttocorrigo') render();
   if (name==='paid') render();
+  return name;
 }
 function render(){
   try { applyLocalDecisions(); } catch (e) { console.error(e); }
@@ -703,6 +760,8 @@ function render(){
   let overdueList = [], almostDueList = [];
   try { overdueList = overdueItems(now); } catch (e) { console.error(e); }
   try { almostDueList = almostDueItems(now); } catch (e) { console.error(e); }
+  ALMOST_DUE_NUMS = {};
+  almostDueList.forEach(item => { ALMOST_DUE_NUMS[String(item.w.number || item.w.id || '')] = true; });
   const seenInbox = {};
   const inboxVisible = inbox.filter(w => !inboxBlockedByServer(w));
   inboxVisible.forEach(w => { seenInbox[String(w.number || w.id || '')] = true; });
@@ -729,9 +788,7 @@ function render(){
   const savedEl = document.getElementById('saved');
   if (savedEl) savedEl.innerHTML = saved.map(w => card(w,true)).join('') || '<div class="card">Nothing saved yet.</div>';
   document.getElementById('overdueCount').textContent = overdueList.length;
-  document.getElementById('almostDueCount').textContent = almostDueList.length;
   document.getElementById('overdue').innerHTML = overdueList.map(item => card(item.w, item.canAct, item.tab, item)).join('') || '<div class="card">Nothing overdue. ✅</div>';
-  document.getElementById('almostdue').innerHTML = almostDueList.map(item => card(item.w, item.canAct, item.tab, item)).join('') || '<div class="card">Nothing due in the next 3 days.</div>';
   // Render disputed work orders
   const disputed = getData('corrigo_disputed');
   document.getElementById('disputedCount').textContent = disputed.length;
@@ -877,25 +934,10 @@ function fmtLoc(loc){
 function handledByName(w){
   return String((w && (w.addedBy || w.handledBy)) || '').replace(/\s+/g, ' ').trim();
 }
-function dueWarning(w, tab){
-  const now = new Date();
-  const bucket = tab === 'accepted' ? 'corrigo_accepted' : tab === 'inbox' ? 'corrigo_inbox' : tab === 'bidding' ? 'corrigo_bidding' : (tab === 'saved' ? 'corrigo_saved' : '');
-  const flagged = flaggedAlmostDue(w);
-  const kind = deadlineKind(w, bucket) || (flagged ? 'accept' : null);
-  if (!kind) return '';
-  const raw = deadlineRaw(w, kind);
-  const due = parseMountain(raw);
-  if (!due && !flagged) return '';
-  if (!due && flagged) return 'almost';
-  const ms = due.getTime() - now.getTime();
-  if (ms < 0) return 'overdue';
-  if (flagged || ms <= ALMOST_DUE_MS) return 'almost';
-  return '';
-}
 function woTitle(w, tab){
   const num = escHtml(w && w.number || '');
-  const warn = dueWarning(w, tab);
-  const mark = warn ? '<span class="wo-due-warn" title="Due soon">⚠️</span>' : '';
+  const key = String((w && (w.number || w.id)) || '');
+  const mark = ALMOST_DUE_NUMS[key] ? '<span class="wo-due-warn" title="Almost due">⚠️</span>' : '';
   return '<div class="wo-title"><strong>' + num + '</strong>' + mark + '</div>';
 }
 function estWithHandled(w, estHtml){
@@ -3403,8 +3445,7 @@ const HOWTO = {
   inbox: 'How to use: Accept or Decline everything in the Inbox. Jobs due within 3 days have a ⚠️ next to the work order number.',
   accepted: 'How to use: When the job is completed, add the work description and Save.',
   declined: 'How to use: Jobs you declined. The bot clicks Reject in Corrigo for you; nothing else to do here.',
-  bidding: 'How to use: Jobs you sent a bid on. Nothing to do here unless you need to add a work description.',
-  almostdue: 'How to use: Jobs whose accept or complete deadline is within 3 days. Past-due jobs are in Overdue. Inbox jobs show here instead of Inbox. Accepted jobs stay on Accepted too.',
+  bidding: 'How to use: Jobs you sent a bid on. Nothing to do here unless you need to add a work description. A ⚠️ next to the number means the deadline is within 3 days.',
   overdue: 'How to use: Jobs past their due date. Finish these as soon as you can.',
   disputed: 'How to use: Enter the hours, rate, dates and invoice, or upload a photo, then tap Mark Resolved when it is settled.',
   resolved: 'How to use: Disputes that are settled. Nothing to do here.',
@@ -3415,7 +3456,7 @@ const HOWTO = {
   addwo: 'How to use: Type a work order number and description, then tap Add to Inbox.',
   settings: 'How to use: Name this phone or reset the app. You normally do not need anything here.'
 };
-const TAB_TITLES = {inbox:'Inbox',accepted:'Accepted',declined:'Declined',bidding:'Bidding',almostdue:'⚠️ Almost Due',overdue:'⏰ Overdue',disputed:'⚠️ Disputed',resolved:'✅ Resolved',finalize:'📋 Finalize',completedtab:'✅ Completed',senttocorrigo:'📤 Submitted',paid:'Paid',addwo:'➕ Add WO',settings:'Settings'};
+const TAB_TITLES = {inbox:'Inbox',accepted:'Accepted',declined:'Declined',bidding:'Bidding',overdue:'⏰ Overdue',disputed:'⚠️ Disputed',resolved:'✅ Resolved',finalize:'📋 Finalize',completedtab:'✅ Completed',senttocorrigo:'📤 Submitted',paid:'Paid',addwo:'➕ Add WO',settings:'Settings'};
 function sweepBoiler(){ document.querySelectorAll('.card p').forEach(p => { if (p.children.length) { p.childNodes.forEach(n => { if (n.nodeType === 3 && (BOILER_RE.test(n.nodeValue) || /Created:/.test(n.nodeValue))) { BOILER_RE.lastIndex = 0; n.nodeValue = stripBoiler(n.nodeValue); } BOILER_RE.lastIndex = 0; }); } else if (/Created:|If you believe you will go over/i.test(p.textContent)) { p.textContent = stripBoiler(p.textContent); } }); }
 function addHowTo(){
   try { sweepBoiler(); } catch(e){}
@@ -3433,8 +3474,8 @@ function addHowTo(){
   const st=document.createElement('style'); st.textContent='.tab.active-tab{color:#22c55e !important;font-weight:800;}'; document.head.appendChild(st);
   function markTab(name){ document.querySelectorAll('.tabs .tab').forEach(b => { const m=(b.getAttribute('onclick')||'').match(/show\('([^']+)'\)/); b.classList.toggle('active-tab', !!m && m[1]===name); }); }
   window.markTab = markTab;
-  const s0 = show; show = function(name){ const x = s0.apply(this, arguments); try { markTab(name); } catch(e){} return x; };
-  function current(){ const ids=['inbox','accepted','declined','bidding','almostdue','overdue','disputed','resolved','finalize','completedtab','senttocorrigo','paid','addwo','settings']; return ids.find(id => { const e=document.getElementById(id); return e && e.style.display!=='none' && getComputedStyle(e).display!=='none'; }) || 'inbox'; }
+  const s0 = show; show = function(name){ const opened = s0.apply(this, arguments); try { markTab(opened || name); } catch(e){} return opened; };
+  function current(){ const ids=['inbox','accepted','declined','bidding','overdue','disputed','resolved','finalize','completedtab','senttocorrigo','paid','addwo','settings']; return ids.find(id => { const e=document.getElementById(id); return e && e.style.display!=='none' && getComputedStyle(e).display!=='none'; }) || 'inbox'; }
   markTab(current()); window.addEventListener('load', () => markTab(current()));
 })();
 let PREWRITTEN = {};
@@ -3616,7 +3657,7 @@ function woPushFocus() {
   try { num = new URLSearchParams(location.search).get('wo') || ''; } catch (e) { return; }
   if (!num) return;
   var want = String(num).replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s/g, '').toLowerCase();
-  var tabs = ['almostdue', 'overdue', 'inbox', 'accepted', 'bidding', 'finalize', 'completedtab', 'senttocorrigo', 'paid', 'declined', 'disputed', 'resolved'];
+  var tabs = ['overdue', 'inbox', 'accepted', 'bidding', 'finalize', 'completedtab', 'senttocorrigo', 'paid', 'declined', 'disputed', 'resolved'];
   for (var i = 0; i < tabs.length; i++) {
     var root = document.getElementById(tabs[i]);
     if (!root) continue;
@@ -3655,6 +3696,7 @@ try { card = safeCardFn(card); disputedCard = safeCardFn(disputedCard); resolved
     var prevRender = render;
     render = function () {
       var result = prevRender.apply(this, arguments);
+      try { applyAlmostDueLink(); } catch (e) {}
       try { woPushFocus(); } catch (e) {}
       return result;
     };
