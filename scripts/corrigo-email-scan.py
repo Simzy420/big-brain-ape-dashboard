@@ -50,13 +50,18 @@ def norm_wo(n):  # same rule as the app's normWo()
 
 
 def field(body, label, multiline_next=False):
-    """Value after 'Label:' on the same line, or on the next non-empty line."""
+    """Value after 'Label:' on the same line, or on the next non-empty line.
+
+    Corrigo often puts the label and the value on separate lines. An empty
+    label line always falls forward to the next non-empty line. multiline_next
+    is kept for existing callers; it no longer gates that fallback.
+    """
     m = re.search(r'^\s*' + re.escape(label) + r':?[ \t]*(.*)$', body, re.M | re.I)
     if not m:
         return None
     v = m.group(1).strip()
-    if v or not multiline_next:
-        return v or None
+    if v:
+        return v
     rest = body[m.end():].lstrip('\r\n')
     for line in rest.splitlines():
         if line.strip():
@@ -190,12 +195,36 @@ def parse(msg):
     m = re.search(r'WORK ORDER #\s*(\S+)', body)
     if m and not num:
         num = m.group(1)
-    # Date Created: the label line carries the NTE banner; the date is on the next line.
+    # Date Created: the NTE banner ("DO NOT EXCEED ...") sits on the label line
+    # or on the next line, and the date follows. Skip non-date lines to find it.
     created = None
-    m = re.search(r'Date Created:[^\n]*\n\s*(\d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2} [AP]M)', body)
+    date_re = re.compile(r'(\d{1,2}/\d{1,2}/\d{4} \d{1,2}:\d{2} [AP]M)')
+    m = re.search(r'^\s*Date Created:[ \t]*(.*)$', body, re.M | re.I)
     if m:
-        created = m.group(1)
+        lines = [m.group(1)] + body[m.end():].splitlines()
+        for line in lines:
+            s = line.strip()
+            if not s:
+                continue
+            hit = date_re.match(s)
+            if hit:
+                created = hit.group(1)
+                break
+            # Don't walk into later sections and pick up On-Site / Complete dates.
+            if s.upper().startswith('IF YOU BELIEVE') or re.match(r'^(?:Customer|Name|Problem|Details)\b', s, re.I):
+                break
     banner = field(body, 'Date Created')
+    # field() returns the text beside the label. When that text is the banner
+    # it belongs in `date`. If the fallback landed on the date itself, keep
+    # the DO NOT EXCEED line instead (older rows store the banner there).
+    if banner and date_re.match(banner.strip()):
+        banner = None
+        if m:
+            for line in [m.group(1)] + body[m.end():].splitlines():
+                s = line.strip()
+                if s and 'DO NOT EXCEED' in s.upper():
+                    banner = s
+                    break
     nte = None
     m = re.search(r'NTE:\s*\$([\d,]+(?:\.\d+)?)', body) or re.search(r'DO NOT EXCEED[^$]*\$([\d,]+(?:\.\d+)?)', body)
     if m:
