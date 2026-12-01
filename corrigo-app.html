@@ -230,7 +230,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v67-202612012052</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
+<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v68-202612012122</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
 <div id="woSearchPanel" style="display:none"></div>
 <div id="notifyBox" class="wrap" style="display:none;padding-bottom:0">
   <p id="notifyTapBanner" class="card" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
@@ -380,7 +380,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v67-202612012052'; // v67: Super Grok Bot above NTE; server-closed jobs leave Inbox
+const APP_VERSION = 'v68-202612012122'; // v68: one card per work-order number; the fuller copy wins and handledBy stays
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 function setSyncStatus(msg, color){
   try { localStorage.setItem('corrigo_last_sync_status', msg); } catch(e) {}
@@ -678,7 +678,11 @@ function render(){
   try { reconcileInboxWithServer(); } catch (e) { console.error(e); }
   try { purgeSentDeleted(); purgeCompletedDeleted(); purgePaidDeleted(); } catch (e) { console.error(e); }
   try { repairPrestonRoofWorkDesc(); } catch (e) { console.error(e); }
-  const inbox = getData('corrigo_inbox');
+  let inbox = getData('corrigo_inbox');
+  try {
+    const collapsed = collapseSameNumber(inbox);
+    if (collapsed.length !== inbox.length) { saveData('corrigo_inbox', collapsed); inbox = collapsed; }
+  } catch (e) { console.error(e); }
   const accepted = getData('corrigo_accepted');
   const declined = getData('corrigo_declined');
   const bidding = getData('corrigo_bidding');
@@ -2483,6 +2487,37 @@ function keepNonBlank(target, source, skip){
     if (fieldBlank(target[f]) && !fieldBlank(source[f])) target[f] = source[f];
   });
 }
+function filledScore(w){
+  let n = 0;
+  Object.keys(w || {}).forEach(k => { if (!fieldBlank(w[k])) n++; });
+  return n;
+}
+// Same work-order number, two stored copies: keep the copy with more filled
+// fields, then fill any blanks from the other. handledBy survives either way.
+function mergeWoCopies(copies){
+  const list = (copies || []).filter(w => w && typeof w === 'object');
+  if (!list.length) return null;
+  if (list.length === 1) return list[0];
+  const ranked = list.slice().sort((a, b) => filledScore(b) - filledScore(a));
+  const merged = Object.assign({}, ranked[0]);
+  ranked.slice(1).forEach(src => keepNonBlank(merged, src));
+  if (!String(merged.handledBy || '').trim()) {
+    const who = list.map(w => String(w.handledBy || '').trim()).filter(Boolean)[0];
+    if (who) merged.handledBy = who;
+  }
+  return merged;
+}
+function collapseSameNumber(list){
+  const out = [];
+  const index = {};
+  (list || []).forEach(w => {
+    const k = normStrict(w && w.number);
+    if (!k) { out.push(w); return; }
+    if (!(k in index)) { index[k] = out.length; out.push(w); return; }
+    out[index[k]] = mergeWoCopies([out[index[k]], w]);
+  });
+  return out;
+}
 
 function escHtml(t){ return String(t == null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
@@ -2988,7 +3023,12 @@ async function loadJobs(){
           if (paidNew && !paidOld) { const prev = Object.assign({}, seenNew[k]); Object.assign(seenNew[k], w); keepNonBlank(seenNew[k], prev, paidSkip); }
           else if (paidOld && !paidNew) { keepNonBlank(seenNew[k], w, paidSkip); }
           else if (w.status === 'sent_to_corrigo' && seenNew[k].status !== 'sent_to_corrigo') { Object.assign(seenNew[k], w); }
-          else { Object.keys(w).forEach(f => { if (seenNew[k][f] == null || seenNew[k][f] === '') seenNew[k][f] = w[f]; }); }
+          else {
+            const keep = seenNew[k];
+            const merged = mergeWoCopies([keep, w]);
+            Object.keys(keep).forEach(f => delete keep[f]);
+            Object.assign(keep, merged);
+          }
           return false; });
     }
     let inbox = getData('corrigo_inbox');

@@ -8,7 +8,9 @@ optional htmlBody), either a list or {"messages": [...]}.
 Adds NEW work-order assignment emails ("The new <priority> work order #X
 received from <customer>") to work-orders.json with status "inbox", using the
 same fields the old scanner wrote. Skips WOs already in work-orders.json or
-corrigo-overrides.json (normalized number match, incl. renames and removals),
+corrigo-overrides.json. Identity is the work-order number (normalized), never
+the source message id, so a second email for the same number is not added.
+Renames and removals in the overrides file count too.
 and skips every non-assignment email (reminders, invoices, recalls, chats)
 except a paid notice. When a Corrigo email says the invoice/work order has
 been paid, the matching WO is created or updated with status "paid" (invoice
@@ -480,9 +482,30 @@ def new_paid_row(info):
     }
 
 
+def wo_keys(row):
+    """Normalized work-order numbers on a row. Message ids are not identity."""
+    out = set()
+    if not isinstance(row, dict):
+        return out
+    for field in ('number', 'corrigoWoNumber'):
+        if row.get(field):
+            out.add(norm_wo(row[field]))
+    return out
+
+
+def number_known(rows, number):
+    """True when this work-order number is already stored, whatever message id it came from."""
+    k = norm_wo(number)
+    if not k:
+        return False
+    return any(k in wo_keys(row) for row in rows)
+
+
 def matching_wos(wos, number):
     k = norm_wo(number)
-    return [w for w in wos if norm_wo(w.get('number')) == k or (w.get('corrigoWoNumber') and norm_wo(w.get('corrigoWoNumber')) == k)]
+    if not k:
+        return []
+    return [w for w in wos if k in wo_keys(w)]
 
 
 def known_numbers():
@@ -557,10 +580,21 @@ def main():
             notes.append('could not read WO number from: ' + subj)
             continue
         k = norm_wo(n)
-        if k in removed or k in known:
+        # A different gmailMsgId for the same WO number is still the same job.
+        if k in removed or number_known(wos, n) or number_known(added, n):
             continue
         known.add(k)
         added.append(row)
+    path = os.path.join(REPO, 'work-orders.json')
+    # Re-read before deciding. Another scan may have stored this number under a
+    # different message id since this process loaded the file.
+    on_disk = json.load(open(path))
+    fresh_added = []
+    for row in added:
+        if number_known(wos, row.get('number')) or number_known(on_disk, row.get('number')) or number_known(fresh_added, row.get('number')):
+            continue
+        fresh_added.append(row)
+    added = fresh_added
     for n in notes:
         print('NOTE:', n)
     for r in paid_new:
@@ -577,7 +611,6 @@ def main():
     if dry:
         print('DRY_RUN: %d new WO(s), %d paid new, %d paid updated, nothing written' % (len(added), len(paid_new), len(paid_updated)))
         return
-    path = os.path.join(REPO, 'work-orders.json')
     json.dump(wos + added, open(path, 'w'), indent=2, ensure_ascii=False)
     g = ['git', '-C', REPO]
     ident = ['-c', 'user.name=Big Brain Ape 🧠 👑', '-c', 'user.email=big.brain.ape.trading.bot@gmail.com']
