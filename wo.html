@@ -28,6 +28,7 @@
   }
   .job { display: block; }
   .nte { color: #e879f9; font-size: 52px; font-weight: 900; margin: 22px 0 8px; }
+  .handled { color: #c5c9d6; font-size: 22px; font-weight: 800; text-align: right; margin: 18px 0 0; }
   .past { color: #ff453a; font-size: 36px; font-weight: 900; margin: 18px 0 0; }
   button {
     display: block;
@@ -283,8 +284,10 @@ function render(w) {
   if (finish) {
     blocks.push('<h2>The Job Needs to be Finished</h2><div class="value">Before ' + esc(finish.weekday) + '</div><div class="value" style="margin-top:8px;">' + esc(finish.rest) + '</div>');
   }
+  const who = String(w.handledBy || '').replace(/\s+/g, ' ').trim();
+  if (who) blocks.push('<p class="handled">' + esc(who) + '</p>');
   const money = nte(w);
-  if (money) blocks.push('<p class="nte">NTE: ' + esc(money) + '</p>');
+  if (money) blocks.push('<p class="nte"' + (who ? ' style="margin-top:2px;"' : '') + '>NTE: ' + esc(money) + '</p>');
   if (past) blocks.push('<p class="past">Past deadline</p>');
   if (closed) blocks.push('<p class="status">' + esc(closed) + '</p>');
   else {

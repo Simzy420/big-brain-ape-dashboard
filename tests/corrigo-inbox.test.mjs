@@ -1858,3 +1858,72 @@ test('work order search finds partial numbers and shows the saved record', async
   assert.equal(restored, true);
   await page.close();
 });
+
+test('Super Grok Bot sits above the NTE only when handledBy is set', async () => {
+  const labeled = wo({ number: 'J5015189-00439', handledBy: 'Super Grok Bot', estimatedAmount: 500 });
+  const plainWo = wo({ number: 'J5015189-00440', estimatedAmount: 500 });
+  const { page } = await openApp({ workOrders: [], seed: { corrigo_inbox: [labeled, plainWo] } });
+  const cards = await page.evaluate(() => [...document.querySelectorAll('#inbox .card')].map(card => ({
+    text: card.innerText,
+    html: (card.querySelector('.wo-card-header') || {}).innerHTML || ''
+  })));
+  const bot = cards.find(card => card.text.includes('J5015189-00439'));
+  const other = cards.find(card => card.text.includes('J5015189-00440'));
+  assert.ok(bot, 'labeled card rendered');
+  assert.match(bot.html, /class="wo-handled">Super Grok Bot</);
+  assert.match(bot.html, /wo-handled[\s\S]*wo-est/);
+  assert.match(bot.text, /NTE \$500\.00/);
+  assert.equal(other.html.includes('wo-handled'), false);
+  assert.equal(other.html.includes('wo-est-stack'), false);
+  assert.match(other.html, /class="wo-est">NTE \$500\.00</);
+  await page.close();
+});
+
+test('a paid server job hidden by a removal override cannot stay in the inbox', async () => {
+  const paid = {
+    id: 'wo_completed_test_2',
+    number: 'J5151856-00552',
+    status: 'paid',
+    corrigoStatus: 'Paid',
+    invoiceNumber: 'INV-002',
+    paidAt: '2026-11-15T10:03:31Z',
+    paidAmount: 480,
+    location: '485 South 7th Street, MONTPELIER, ID 83254-1434, US',
+    customer: 'The Church'
+  };
+  const stale = {
+    id: 'wo_completed_test_2',
+    number: 'J5151856-00552',
+    status: 'inbox',
+    location: '485 South 7th Street, MONTPELIER, ID 83254-1434, US',
+    estimatedAmount: 500,
+    description: 'Installed new door hardware'
+  };
+  const { page } = await openApp({
+    workOrders: [paid],
+    overrides: [{ id: 'rm-test-INV-002', number: 'J5151856-00552', removed: true, onlyIfInvoice: 'INV-002', overrideAt: '2026-10-30T21:30:00Z', reason: 'test entry' }],
+    seed: { corrigo_inbox: [stale], corrigo_applied_overrides: { 'rm-test-INV-002': '2026-10-30T21:30:00Z' } }
+  });
+  const got = await tabs(page);
+  assert.equal(got.inbox.includes('J5151856-00552'), false);
+  assert.equal(got.inboxHtml.includes('J5151856-00552'), false);
+  assert.equal(got.paid.some(w => w.number === 'J5151856-00552'), true);
+  assert.equal(got.paid.find(w => w.number === 'J5151856-00552').status, 'paid');
+  await page.close();
+});
+
+test('a newer undo hold keeps a server-accepted job in the inbox', async () => {
+  const accepted = wo({ number: 'J5015189-00441', status: 'accepted', corrigoStatus: 'Accepted', timestamp: '2026-11-01T00:00:00.000Z' });
+  const stale = wo({ number: 'J5015189-00441', status: 'inbox' });
+  const { page } = await openApp({
+    workOrders: [accepted],
+    seed: {
+      corrigo_inbox: [stale],
+      corrigo_inbox_hold: { 'J5015189-00441': '2026-12-01T00:00:00.000Z' }
+    }
+  });
+  const got = await tabs(page);
+  assert.equal(got.inbox.includes('J5015189-00441'), true);
+  assert.equal(got.accepted.includes('J5015189-00441'), false);
+  await page.close();
+});

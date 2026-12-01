@@ -68,6 +68,7 @@ def mark_actions_submitted(processed_ids):
             if wo.get('id') in processed_ids and not wo.get('corrigoSubmitted'):
                 wo['corrigoSubmitted'] = True
                 wo['corrigoSubmittedAt'] = datetime.now().isoformat()
+                wo['handledBy'] = 'Super Grok Bot'
                 updated_count += 1
 
         if updated_count > 0:
