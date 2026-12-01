@@ -29,6 +29,7 @@
   .job { display: block; }
   .nte { color: #e879f9; font-size: 52px; font-weight: 900; margin: 22px 0 8px; }
   .handled { color: #c5c9d6; font-size: 22px; font-weight: 800; text-align: right; margin: 18px 0 0; }
+  .due-warn { font-size: 34px; }
   .past { color: #ff453a; font-size: 36px; font-weight: 900; margin: 18px 0 0; }
   button {
     display: block;
@@ -202,6 +203,17 @@ function nte(w) {
   const m = String(w.date || '').match(/\$[\d,]+(?:\.\d{2})?/);
   return m ? m[0].replace(/\.00$/, '') : '';
 }
+const ALMOST_DUE_MS = 3 * 24 * 60 * 60 * 1000;
+function dueSoon(w, closed, accept, finish) {
+  if (closed) return false;
+  if (!w) return false;
+  const status = String(w.status || '').toLowerCase().trim().replace(/[\s-]+/g, '_');
+  const tab = String(w.tab || w.forceTab || '').toLowerCase().replace(/[\s-]+/g, '_');
+  if (w.almostDue === true || w.almost_due === true || status === 'almostdue' || status === 'almost_due' || tab === 'almostdue' || tab === 'almost_due') return true;
+  const due = (status === 'accepted' || w.corrigoAccepted === true) ? (finish && finish.date) : (accept && accept.date);
+  if (!due) return false;
+  return (due.getTime() - Date.now()) <= ALMOST_DUE_MS;
+}
 function statusKey(w) {
   return String(w.status || '').toLowerCase().trim().replace(/[\s-]+/g, '_');
 }
@@ -271,7 +283,8 @@ function render(w) {
   const closed = statusLine(w);
   const past = !closed && accept && accept.date.getTime() < Date.now();
   const blocks = [];
-  blocks.push('<h1>Work Order</h1><div class="value">' + esc(w.number || want) + '</div>');
+  const warn = dueSoon(w, closed, accept, finish);
+  blocks.push('<h1>Work Order</h1><div class="value">' + (warn ? '<span class="due-warn">⚠️</span> ' : '') + esc(w.number || want) + '</div>');
   const site = siteName(w);
   if (site) blocks.push('<h2>' + esc(site) + '</h2>');
   const addr = street(w);
@@ -284,7 +297,7 @@ function render(w) {
   if (finish) {
     blocks.push('<h2>The Job Needs to be Finished</h2><div class="value">Before ' + esc(finish.weekday) + '</div><div class="value" style="margin-top:8px;">' + esc(finish.rest) + '</div>');
   }
-  const who = String(w.handledBy || '').replace(/\s+/g, ' ').trim();
+  const who = String(w.addedBy || w.handledBy || '').replace(/\s+/g, ' ').trim();
   if (who) blocks.push('<p class="handled">' + esc(who) + '</p>');
   const money = nte(w);
   if (money) blocks.push('<p class="nte"' + (who ? ' style="margin-top:2px;"' : '') + '>NTE: ' + esc(money) + '</p>');

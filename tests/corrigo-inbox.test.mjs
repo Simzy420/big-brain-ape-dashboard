@@ -800,25 +800,17 @@ test('Almost Due uses the 3-day accept and complete deadlines', async () => {
     }
   });
   const view = await page.evaluate(() => {
-    show('almostdue');
-    const tabButtons = [...document.querySelectorAll('.tabs .tab')];
-    const almostDueButtons = tabButtons.filter(b => /Almost Due/.test(b.textContent));
-    const cards = [...document.querySelectorAll('#almostdue .card')].map(card => {
-      const flag = card.querySelector('.due-flag');
-      return {
-        num: (card.querySelector('strong') || {}).textContent || '',
-        text: flag ? flag.textContent : card.innerText,
-        overdue: card.classList.contains('overdue'),
-        color: flag ? getComputedStyle(flag).color : '',
-        accept: [...card.querySelectorAll('button')].some(b => b.textContent.trim() === 'Accept')
-      };
-    });
+    show('inbox');
+    const visibleTabs = [...document.querySelectorAll('.tabs .tab')].filter(b => getComputedStyle(b).display !== 'none' && !b.hidden);
+    const almostDueButtons = visibleTabs.filter(b => /Almost Due/.test(b.textContent));
     const readCards = root => [...root.querySelectorAll('.card')].map(card => {
       const flag = card.querySelector('.due-flag');
+      const warn = card.querySelector('.wo-due-warn');
       const labels = [...card.querySelectorAll('button')].map(b => b.textContent.replace(/\s+/g, ' ').trim());
       return {
-        num: (card.querySelector('strong') || {}).textContent || '',
+        num: (card.querySelector('strong') || {}).textContent.trim() || '',
         text: flag ? flag.textContent : card.innerText,
+        warn: !!(warn && warn.textContent.includes('⚠️')),
         overdue: card.classList.contains('overdue'),
         color: flag ? getComputedStyle(flag).color : '',
         accept: labels.includes('Accept'),
@@ -826,32 +818,27 @@ test('Almost Due uses the 3-day accept and complete deadlines', async () => {
         unaccept: labels.includes('↩ Unaccept')
       };
     });
-    const inboxNums = [...document.querySelectorAll('#inbox .card strong')].map(el => el.textContent.trim());
-    const acceptedNums = [...document.querySelectorAll('#accepted .card strong')].map(el => el.textContent.trim());
     return {
       tabs: almostDueButtons.length,
-      tabOrder: tabButtons.map(b => b.textContent.replace(/\s+/g, ' ').trim()),
-      count: document.getElementById('almostDueCount').textContent,
+      tabOrder: visibleTabs.map(b => b.textContent.replace(/\s+/g, ' ').trim()),
       overdueCount: document.getElementById('overdueCount').textContent,
-      cards,
+      inboxCards: readCards(document.getElementById('inbox')),
+      acceptedCards: readCards(document.getElementById('accepted')),
       overdueCards: readCards(document.getElementById('overdue')),
-      help: (document.querySelector('#almostdue .howto-line') || {}).innerText || '',
-      inboxNums,
-      acceptedNums,
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       expectedSoon: formatDueIn(parseMountain('11/13/2026 1:48 PM'), new Date())
     };
   });
-  assert.equal(view.tabs, 1);
+  assert.equal(view.tabs, 0);
   const names = view.tabOrder.map(label => label.replace(/^\W+\s*/, '').replace(/\s+\d+$/, '').trim());
-  assert.deepEqual(names, ['Inbox', 'Accepted', 'Almost Due', 'Bidding', 'Overdue', 'Disputed', 'Resolved', 'Finalize', 'Completed', 'Submitted', 'Paid', 'Declined', 'Add WO', 'Settings']);
+  assert.deepEqual(names, ['Inbox', 'Accepted', 'Bidding', 'Overdue', 'Disputed', 'Resolved', 'Finalize', 'Completed', 'Submitted', 'Paid', 'Declined', 'Add WO', 'Settings']);
   assert.equal(view.overflow <= 1, true);
-  assert.equal(view.count, String(view.cards.length));
   assert.equal(view.overdueCount, String(view.overdueCards.filter(c => c.num).length));
-  assert.match(view.help, /Past-due jobs are in Overdue/);
-  const byNum = Object.fromEntries(view.cards.filter(c => c.num).map(c => [c.num, c]));
+  const inboxByNum = Object.fromEntries(view.inboxCards.filter(c => c.num).map(c => [c.num, c]));
+  const acceptedByNum = Object.fromEntries(view.acceptedCards.filter(c => c.num).map(c => [c.num, c]));
   const overdueByNum = Object.fromEntries(view.overdueCards.filter(c => c.num).map(c => [c.num, c]));
-  assert.equal(byNum['J5991021-00465'], undefined);
+  assert.ok(inboxByNum['J5991021-00465'], 'J5991021-00465 should stay in Inbox');
+  assert.equal(inboxByNum['J5991021-00465'].warn, true);
   assert.ok(overdueByNum['J5991021-00465'], 'J5991021-00465 should be on Overdue');
   assert.match(overdueByNum['J5991021-00465'].text, /overdue/);
   assert.equal(overdueByNum['J5991021-00465'].overdue, true);
@@ -859,48 +846,42 @@ test('Almost Due uses the 3-day accept and complete deadlines', async () => {
   assert.equal(overdueByNum['J5991021-00465'].accept, true);
   assert.equal(overdueByNum['J5991021-00465'].decline, true);
   assert.equal(overdueByNum['J5991021-00465'].unaccept, true);
+  assert.ok(inboxByNum['J5015189-00435'], 'J5015189-00435 should stay in Inbox');
+  assert.equal(inboxByNum['J5015189-00435'].warn, true);
   if (view.expectedSoon === 'overdue') {
-    assert.equal(byNum['J5015189-00435'], undefined);
     assert.ok(overdueByNum['J5015189-00435']);
     assert.equal(overdueByNum['J5015189-00435'].accept, true);
     assert.equal(overdueByNum['J5015189-00435'].unaccept, true);
   } else {
-    assert.ok(byNum['J5015189-00435'], 'J5015189-00435 should be on Almost Due');
     assert.equal(overdueByNum['J5015189-00435'], undefined);
-    assert.match(byNum['J5015189-00435'].text, /due in \d+d(?: \d+h)?|due in \d+h(?: \d+m)?|due in \d+m/);
-    assert.equal(byNum['J5015189-00435'].text.includes(view.expectedSoon), true);
-    assert.equal(byNum['J5015189-00435'].overdue, false);
   }
-  assert.ok(byNum['J0000000-00992']);
-  assert.match(byNum['J0000000-00992'].text, /due in /);
-  assert.ok(byNum['J0000000-00993']);
-  assert.match(byNum['J0000000-00993'].text, /Complete By/);
-  assert.equal(byNum['J0000000-00991'], undefined);
-  assert.equal(byNum['J0000000-00994'], undefined);
-  assert.equal(byNum['J0000000-00995'], undefined);
-  assert.equal(byNum['J0000000-00996'], undefined);
-  assert.equal(byNum['J0000000-00997'], undefined);
-  assert.equal(byNum['J0000000-00998'], undefined);
-  assert.equal(view.inboxNums.includes('J0000000-00992'), false);
-  const inboxMust = ['J5991021-00465', 'J0000000-00991'];
-  if (view.expectedSoon === 'overdue') inboxMust.push('J5015189-00435');
-  else assert.equal(view.inboxNums.includes('J5015189-00435'), false);
-  for (const num of inboxMust) assert.equal(view.inboxNums.includes(num), true);
-  assert.equal(view.acceptedNums.includes('J0000000-00993'), true);
-  assert.equal(view.acceptedNums.includes('J0000000-00994'), true);
+  assert.ok(inboxByNum['J0000000-00992'], 'email-only almost-due job should stay in Inbox');
+  assert.equal(inboxByNum['J0000000-00992'].warn, true);
+  assert.equal(inboxByNum['J0000000-00992'].accept, true);
+  assert.ok(acceptedByNum['J0000000-00993'], 'almost-due accepted job should stay on Accepted');
+  assert.equal(acceptedByNum['J0000000-00993'].warn, true);
+  assert.ok(inboxByNum['J0000000-00991']);
+  assert.equal(inboxByNum['J0000000-00991'].warn, false);
+  assert.ok(acceptedByNum['J0000000-00994']);
+  assert.equal(acceptedByNum['J0000000-00994'].warn, false);
+  assert.equal(inboxByNum['J0000000-00995'], undefined);
+  assert.equal(inboxByNum['J0000000-00996'], undefined);
+  assert.equal(inboxByNum['J0000000-00997'], undefined);
+  assert.equal(inboxByNum['J0000000-00998'], undefined);
   await page.setViewport({ width: 320, height: 700, isMobile: true, hasTouch: true });
   const narrow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(narrow <= 1);
   await page.evaluate(() => {
-    const card = [...document.querySelectorAll('#almostdue .card')].find(c => c.innerText.includes('J0000000-00992'));
+    show('inbox');
+    const card = [...document.querySelectorAll('#inbox .card')].find(c => c.innerText.includes('J0000000-00992'));
     [...card.querySelectorAll('button')].find(b => b.textContent.trim() === 'Accept').click();
   });
   const after = await page.evaluate(() => ({
-    almost: [...document.querySelectorAll('#almostdue .card strong')].map(el => el.textContent.trim()),
+    inboxCards: [...document.querySelectorAll('#inbox .card strong')].map(el => el.textContent.trim()),
     accepted: JSON.parse(localStorage.getItem('corrigo_accepted') || '[]').map(w => w.number),
     inbox: JSON.parse(localStorage.getItem('corrigo_inbox') || '[]').map(w => w.number)
   }));
-  assert.equal(after.almost.includes('J0000000-00992'), false);
+  assert.equal(after.inboxCards.includes('J0000000-00992'), false);
   assert.equal(after.accepted.includes('J0000000-00992'), true);
   assert.equal(after.inbox.includes('J0000000-00992'), false);
   assert.equal(after.inbox.includes('J5015189-00435'), true);
@@ -1126,8 +1107,8 @@ test('Almost Due Unaccept returns the job to Inbox and a reload keeps it there',
   });
   const { page, state } = await openApp({ workOrders: [], seed: { corrigo_saved: [savedJob] } });
   const buttons = await page.evaluate(() => {
-    show('almostdue');
-    const card = [...document.querySelectorAll('#almostdue .card')].find(c => c.innerText.includes('J5015189-00435'));
+    show('inbox');
+    const card = [...document.querySelectorAll('#inbox .card')].find(c => c.innerText.includes('J5015189-00435'));
     return [...card.querySelectorAll('button')].map(b => b.textContent.replace(/\s+/g, ' ').trim());
   });
   assert.equal(buttons.includes('Accept'), true);
@@ -1135,7 +1116,7 @@ test('Almost Due Unaccept returns the job to Inbox and a reload keeps it there',
   assert.equal(buttons.includes('↩ Unaccept'), true);
   const posts = state.decisionPosts.length;
   await page.evaluate(() => {
-    const card = [...document.querySelectorAll('#almostdue .card')].find(c => c.innerText.includes('J5015189-00435'));
+    const card = [...document.querySelectorAll('#inbox .card')].find(c => c.innerText.includes('J5015189-00435'));
     [...card.querySelectorAll('button')].find(b => b.textContent.includes('Unaccept')).click();
   });
   const moved = await page.evaluate(() => ({
@@ -1856,6 +1837,32 @@ test('work order search finds partial numbers and shows the saved record', async
   await page.click('#woSearchClear');
   const restored = await page.evaluate(() => document.getElementById('inbox').style.display !== 'none' && document.querySelector('.tabs').style.display !== 'none');
   assert.equal(restored, true);
+  await page.close();
+});
+
+
+test('addedBy sits above the NTE and wins over handledBy', async () => {
+  const labeled = wo({ number: 'J5014816-00446', addedBy: 'Corrigo Bot', handledBy: 'Super Grok Bot', estimatedAmount: 500 });
+  const handledOnly = wo({ number: 'J5015189-00439', handledBy: 'Super Grok Bot', estimatedAmount: 500 });
+  const plainWo = wo({ number: 'J5015189-00440', estimatedAmount: 500 });
+  const { page } = await openApp({ workOrders: [], seed: { corrigo_inbox: [labeled, handledOnly, plainWo] } });
+  const cards = await page.evaluate(() => [...document.querySelectorAll('#inbox .card')].map(card => ({
+    text: card.innerText,
+    html: (card.querySelector('.wo-card-header') || {}).innerHTML || ''
+  })));
+  const corrigo = cards.find(card => card.text.includes('J5014816-00446'));
+  const handled = cards.find(card => card.text.includes('J5015189-00439'));
+  const other = cards.find(card => card.text.includes('J5015189-00440'));
+  assert.ok(corrigo, 'addedBy card rendered');
+  assert.match(corrigo.html, /class="wo-handled">Corrigo Bot</);
+  assert.equal(corrigo.html.includes('Super Grok Bot'), false);
+  assert.match(corrigo.html, /wo-handled[\s\S]*wo-est/);
+  assert.ok(handled, 'handledBy-only card rendered');
+  assert.match(handled.html, /class="wo-handled">Super Grok Bot</);
+  assert.ok(other, 'unlabeled card rendered');
+  assert.equal(other.html.includes('wo-handled'), false);
+  assert.equal(other.html.includes('wo-est-stack'), false);
+  assert.match(other.html, /class="wo-est">NTE \$500\.00</);
   await page.close();
 });
 

@@ -57,6 +57,18 @@ button.big { width:100%; border:0; border-radius:12px; padding:16px; font-size:2
   text-align: right;
   white-space: nowrap;
 }
+.card .wo-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.card .wo-due-warn {
+  font-size: 20px;
+  line-height: 1;
+  flex: 0 0 auto;
+}
 .btn-row { display: flex; gap: 8px; margin-top: 8px; }
 .btn-row button { flex: 1; }
 .card .wo-card-header {
@@ -230,7 +242,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v68-202612012122</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
+<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v69-202612012129</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
 <div id="woSearchPanel" style="display:none"></div>
 <div id="notifyBox" class="wrap" style="display:none;padding-bottom:0">
   <p id="notifyTapBanner" class="card" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
@@ -251,7 +263,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 <div class="tabs">
   <div class="stepwrap"><div class="steplabel">Step 1 ⭐️</div><button class="tab" onclick="show('inbox')">Inbox <span id="inboxCount">0</span></button></div>
   <div class="stepwrap"><div class="steplabel">Step 2 ⭐️</div><button class="tab" onclick="show('accepted')">Accepted <span id="acceptedCount">0</span></button></div>
-  <button class="tab" onclick="show('almostdue')">⚠️ Almost Due <span id="almostDueCount">0</span></button>
+  <button class="tab" id="almostDueTab" onclick="show('inbox')" style="display:none" hidden>⚠️ Almost Due <span id="almostDueCount">0</span></button>
   <button class="tab" onclick="show('bidding')">Bidding <span id="biddingCount">0</span></button>
   <button class="tab" onclick="show('overdue')">⏰ Overdue <span id="overdueCount">0</span></button>
   <button class="tab" onclick="show('disputed')">⚠️ Disputed <span id="disputedCount">0</span></button>
@@ -380,7 +392,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v68-202612012122'; // v68: one card per work-order number; the fuller copy wins and handledBy stays
+const APP_VERSION = 'v69-202612012129'; // v69: addedBy above NTE; almost-due ⚠️ stays in the normal tab; one card per WO number
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 function setSyncStatus(msg, color){
   try { localStorage.setItem('corrigo_last_sync_status', msg); } catch(e) {}
@@ -656,6 +668,7 @@ function overdueItems(now){
   return out;
 }
 function show(name){
+  if (name==='almostdue') name = 'inbox';
   ['inbox','accepted','declined','bidding','almostdue','overdue','disputed','resolved','finalize','completedtab','senttocorrigo','paid','new','addwo','settings'].forEach(id => document.getElementById(id).style.display = id===name ? 'block' : 'none');
   if (name==='inbox') render();
   if (name==='accepted') render();
@@ -690,14 +703,23 @@ function render(){
   let overdueList = [], almostDueList = [];
   try { overdueList = overdueItems(now); } catch (e) { console.error(e); }
   try { almostDueList = almostDueItems(now); } catch (e) { console.error(e); }
-  const almostDueNums = {};
-  almostDueList.forEach(item => { almostDueNums[String(item.w.number || item.w.id || '')] = true; });
-  const inboxVisible = inbox.filter(w => !almostDueNums[String(w.number || w.id || '')] && !inboxBlockedByServer(w));
-  document.getElementById('inboxCount').textContent = inboxVisible.length;
+  const seenInbox = {};
+  const inboxVisible = inbox.filter(w => !inboxBlockedByServer(w));
+  inboxVisible.forEach(w => { seenInbox[String(w.number || w.id || '')] = true; });
+  const inboxExtras = [];
+  almostDueList.concat(overdueList).forEach(item => {
+    const id = String(item.w.number || item.w.id || '');
+    if (!id || seenInbox[id]) return;
+    if (item.tab === 'accepted' || item.tab === 'inbox' || item.tab === 'bidding') return;
+    seenInbox[id] = true;
+    inboxExtras.push(item);
+  });
+  document.getElementById('inboxCount').textContent = inboxVisible.length + inboxExtras.length;
   document.getElementById('acceptedCount').textContent = accepted.length;
   document.getElementById('declinedCount').textContent = declined.length;
   document.getElementById('biddingCount').textContent = bidding.length;
-  document.getElementById('inbox').innerHTML = inboxVisible.map(w => card(w,true,'inbox')).join('') || '<div class="card">No jobs in inbox.</div>';
+  const inboxHtml = inboxVisible.map(w => card(w,true,'inbox')).join('') + inboxExtras.map(item => card(item.w, item.canAct, item.tab || 'inbox', item)).join('');
+  document.getElementById('inbox').innerHTML = inboxHtml || '<div class="card">No jobs in inbox.</div>';
   document.getElementById('accepted').innerHTML = accepted.map(w => card(w,false,'accepted')).join('') || '<div class="card">Nothing accepted yet.</div>';
   document.getElementById('declined').innerHTML = declined.map(w => card(w,false,'declined')).join('') || '<div class="card">Nothing declined.</div>';
   document.getElementById('bidding').innerHTML = bidding.map(w => card(w,false)).join('') || '<div class="card">No bids submitted.</div>';
@@ -853,7 +875,28 @@ function fmtLoc(loc){
   return [line1, line2].filter(Boolean).map(escHtml).join('<br>');
 }
 function handledByName(w){
-  return String(w && w.handledBy || '').replace(/\s+/g, ' ').trim();
+  return String((w && (w.addedBy || w.handledBy)) || '').replace(/\s+/g, ' ').trim();
+}
+function dueWarning(w, tab){
+  const now = new Date();
+  const bucket = tab === 'accepted' ? 'corrigo_accepted' : tab === 'inbox' ? 'corrigo_inbox' : tab === 'bidding' ? 'corrigo_bidding' : (tab === 'saved' ? 'corrigo_saved' : '');
+  const flagged = flaggedAlmostDue(w);
+  const kind = deadlineKind(w, bucket) || (flagged ? 'accept' : null);
+  if (!kind) return '';
+  const raw = deadlineRaw(w, kind);
+  const due = parseMountain(raw);
+  if (!due && !flagged) return '';
+  if (!due && flagged) return 'almost';
+  const ms = due.getTime() - now.getTime();
+  if (ms < 0) return 'overdue';
+  if (flagged || ms <= ALMOST_DUE_MS) return 'almost';
+  return '';
+}
+function woTitle(w, tab){
+  const num = escHtml(w && w.number || '');
+  const warn = dueWarning(w, tab);
+  const mark = warn ? '<span class="wo-due-warn" title="Due soon">⚠️</span>' : '';
+  return '<div class="wo-title"><strong>' + num + '</strong>' + mark + '</div>';
 }
 function estWithHandled(w, estHtml){
   const name = handledByName(w);
@@ -917,7 +960,7 @@ function card(w, canAct, tab, dueInfo){
   const photoBtn = corrigoPhotoBtn(w);
   // Guarantee every card has a delete button, whichever tab it renders on
   const delRow = /deleteWo\(/.test(actionBtns + extraBtns) ? '' : `<div class="btn-row"><button class="wo-delete" onclick="deleteWo('${w.id}')" style="width:100%;margin-top:8px;">🗑️ Delete</button></div>`;
-  return `<div class="card${overdueCls}"><div class="wo-card-header"><strong>${w.number||''}</strong>${estHtml}</div>${dueHtml}${dateHtml}${fmtLoc(loc) ? '<p>'+fmtLoc(loc)+'</p>' : ''}${desc ? '<p>'+desc+'</p>' : ''}${actionBtns}${extraBtns}${photoBtn}${delRow}${undoHtml}</div>`;
+  return `<div class="card${overdueCls}"><div class="wo-card-header">${woTitle(w, tab)}${estHtml}</div>${dueHtml}${dateHtml}${fmtLoc(loc) ? '<p>'+fmtLoc(loc)+'</p>' : ''}${desc ? '<p>'+desc+'</p>' : ''}${actionBtns}${extraBtns}${photoBtn}${delRow}${undoHtml}</div>`;
 }
 let corrigoPhotoSeq = 0;
 let corrigoPhotoList = [];
@@ -2505,6 +2548,10 @@ function mergeWoCopies(copies){
     const who = list.map(w => String(w.handledBy || '').trim()).filter(Boolean)[0];
     if (who) merged.handledBy = who;
   }
+  if (!String(merged.addedBy || '').trim()) {
+    const who = list.map(w => String(w.addedBy || '').trim()).filter(Boolean)[0];
+    if (who) merged.addedBy = who;
+  }
   return merged;
 }
 function collapseSameNumber(list){
@@ -3353,7 +3400,7 @@ function closeProof(){ document.getElementById('proofViewer').style.display = 'n
 <script>
 // v17: How to use line at the top of every tab
 const HOWTO = {
-  inbox: 'How to use: Accept or Decline everything in the Inbox.',
+  inbox: 'How to use: Accept or Decline everything in the Inbox. Jobs due within 3 days have a ⚠️ next to the work order number.',
   accepted: 'How to use: When the job is completed, add the work description and Save.',
   declined: 'How to use: Jobs you declined. The bot clicks Reject in Corrigo for you; nothing else to do here.',
   bidding: 'How to use: Jobs you sent a bid on. Nothing to do here unless you need to add a work description.',
@@ -3634,7 +3681,7 @@ const WO_SEARCH_BUCKETS = [
 ];
 const WO_SEARCH_STAGE = { inbox:0, bidding:0, saved:0, declined:1, accepted:1, completed:2, submitted:3, sent_to_corrigo:4, disputed:4, resolved:4, paid:5 };
 const WO_SEARCH_STATUS = { inbox:'Inbox', accepted:'Accepted', declined:'Declined', bidding:'Bidding', saved:'Saved', completed:'Finalize', submitted:'Completed', sent_to_corrigo:'Submitted', paid:'Paid', disputed:'Disputed', resolved:'Resolved' };
-const WO_SEARCH_SKIP = { handledBy:1, status:1, corrigoStatus:1, number:1, corrigoWoNumber:1, emailHtml:1, emailContent:1, paidEmailContent:1, disputeEmailContent:1, appPayload:1, photos:1, photo:1, images:1, image:1, corrigoReceiptScreenshots:1, gmailMsgId:1, gmailThreadId:1, paidGmailMsgId:1, deviceId:1, id:1, fromOverride:1, workDescSaved:1, corrigoSubmitted:1, location:1, property:1, customer:1, requestedBy:1, serviceContact:1, ivrCode:1, priority:1, type:1, estimatedAmount:1, date:1, bidAmount:1, dateCreated:1, acceptBy:1, onSiteBy:1, completeBy:1, dateStarted:1, dateCompleted:1, checkedOut:1, dueDate:1, sentAt:1, invoiceNumber:1, invoiceDate:1, hours:1, rate:1, materialsCost:1, corrigoLabor:1, corrigoMaterial:1, invoiceTotal:1, invoiceAmount:1, corrigoTotal:1, paidAmount:1, paidDate:1, paidAt:1, repairCategory:1, repairCode:1, submittedBy:1, disputeReason:1, disputedAmount:1, description:1, emailJobDescription:1, emailSummary:1, emailExpandedWorkDescription:1, workDescription:1, comment:1, appWorkDescription:1, appComment:1, corrigoWorkDescription:1, prewrittenDescription:1, jobDescription:1, completedSummary:1, descriptionNote:1, sentAtNote:1, corrigoAccepted:1, corrigoAcceptedAt:1, acceptedAt:1, corrigoUrl:1, emailSubject:1, paidEmailSubject:1, disputeEmailSubject:1, cruChatScreenshotUrl:1, corrigoProofUrl:1 };
+const WO_SEARCH_SKIP = { addedBy:1, handledBy:1, status:1, corrigoStatus:1, number:1, corrigoWoNumber:1, emailHtml:1, emailContent:1, paidEmailContent:1, disputeEmailContent:1, appPayload:1, photos:1, photo:1, images:1, image:1, corrigoReceiptScreenshots:1, gmailMsgId:1, gmailThreadId:1, paidGmailMsgId:1, deviceId:1, id:1, fromOverride:1, workDescSaved:1, corrigoSubmitted:1, location:1, property:1, customer:1, requestedBy:1, serviceContact:1, ivrCode:1, priority:1, type:1, estimatedAmount:1, date:1, bidAmount:1, dateCreated:1, acceptBy:1, onSiteBy:1, completeBy:1, dateStarted:1, dateCompleted:1, checkedOut:1, dueDate:1, sentAt:1, invoiceNumber:1, invoiceDate:1, hours:1, rate:1, materialsCost:1, corrigoLabor:1, corrigoMaterial:1, invoiceTotal:1, invoiceAmount:1, corrigoTotal:1, paidAmount:1, paidDate:1, paidAt:1, repairCategory:1, repairCode:1, submittedBy:1, disputeReason:1, disputedAmount:1, description:1, emailJobDescription:1, emailSummary:1, emailExpandedWorkDescription:1, workDescription:1, comment:1, appWorkDescription:1, appComment:1, corrigoWorkDescription:1, prewrittenDescription:1, jobDescription:1, completedSummary:1, descriptionNote:1, sentAtNote:1, corrigoAccepted:1, corrigoAcceptedAt:1, acceptedAt:1, corrigoUrl:1, emailSubject:1, paidEmailSubject:1, disputeEmailSubject:1, cruChatScreenshotUrl:1, corrigoProofUrl:1 };
 
 function woSearchNorm(s){
   return String(s == null ? '' : s).replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, '-').toLowerCase().replace(/[\s-]+/g, '');

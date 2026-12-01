@@ -19,6 +19,7 @@ A paid WO is not left as "inbox" or "sent_to_corrigo". Updating a work order
 that was already submitted keeps the fields the app's Corrigo Receipt reads
 (hours, rate, materials, photos, dates, Corrigo totals) and any invoice link.
 Rows this scanner adds or updates get handledBy "Super Grok Bot".
+New rows also get addedBy "Corrigo Bot" so the app can show which bot added them.
 
 Usage:  python3 scripts/corrigo-email-scan.py emails.json [--dry-run] [--push]
 Prints "NO_NEW_WOS" when nothing is added (the routine stays quiet then).
@@ -27,6 +28,7 @@ import json, re, sys, subprocess, datetime, os
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HANDLED_BY = 'Super Grok Bot'
+ADDED_BY = 'Corrigo Bot'
 SENDERS = ('garysims60@msn.com', 'alerts@am.corrigopro.com')
 ASSIGN_RE = re.compile(r'\bThe new (.+?) work order #\s*([A-Z0-9][A-Z0-9.\-]+?)\s+received from\s+(.+?)\s*$', re.I)
 WO_RE = re.compile(r'\b[1IJ]\d{6,8}-\d{3,6}(?:\.\d{1,3})*\b', re.I)
@@ -259,6 +261,7 @@ def parse(msg):
         'type': field(body, 'Type', True),
         'status': 'inbox',
         'handledBy': HANDLED_BY,
+        'addedBy': ADDED_BY,
         'prewrittenDescription': prewritten_description(problem or expanded or ''),
         'emailJobDescription': None,  # filled below
         'emailSummary': None,
@@ -396,6 +399,9 @@ def apply_paid(row, info):
     if row.get('handledBy') != HANDLED_BY:
         row['handledBy'] = HANDLED_BY
         changed = True
+    if not str(row.get('addedBy') or '').strip():
+        row['addedBy'] = ADDED_BY
+        changed = True
     if row.get('corrigoStatus') != 'Paid':
         row['corrigoStatus'] = 'Paid'
         changed = True
@@ -455,6 +461,7 @@ def new_paid_row(info):
         'status': 'paid',
         'corrigoStatus': 'Paid',
         'handledBy': HANDLED_BY,
+        'addedBy': ADDED_BY,
         'invoiceNumber': info.get('invoiceNumber'),
         'invoiceAmount': amount,
         'paidAmount': amount,

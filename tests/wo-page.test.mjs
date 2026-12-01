@@ -271,3 +271,17 @@ test('a fake work order posts the same decision payload and never leaves the bro
   assert.equal(posts.length, 0);
   await page.close();
 });
+
+test('the dad page shows Corrigo Bot above the NTE and a ⚠️ when the job is almost due', async () => {
+  const { page } = await openPage('?wo=J5014816-00446');
+  const info = await page.evaluate(() => ({
+    text: document.body.innerText,
+    html: (document.getElementById('app') || document.body).innerHTML
+  }));
+  assert.match(info.text, /J5014816-00446/);
+  assert.match(info.text, /Corrigo Bot/);
+  assert.match(info.html, /class="handled">Corrigo Bot</);
+  assert.match(info.html, /due-warn[\s\S]*⚠️|⚠️[\s\S]*J5014816-00446/);
+  assert.match(info.text, /NTE: \$500/);
+  await page.close();
+});
