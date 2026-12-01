@@ -215,9 +215,10 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v65-202611282345</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
+<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v66-202612010045</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
 <div id="woSearchPanel" style="display:none"></div>
 <div id="notifyBox" class="wrap" style="display:none;padding-bottom:0">
+  <p id="notifyTapBanner" class="card" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
   <div id="notifyIosHelp" class="card" style="display:none">
     <p style="font-size:22px;font-weight:800;margin:0 0 8px">Turn on notifications</p>
     <p style="font-size:18px;line-height:1.4;margin:0 0 8px">On iPhone, alerts only work from the Home Screen icon.</p>
@@ -364,7 +365,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v65-202611282345'; // v65: search a work order number and see everything saved for it
+const APP_VERSION = 'v66-202612010045'; // v66: test notification wording
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 function setSyncStatus(msg, color){
   try { localStorage.setItem('corrigo_last_sync_status', msg); } catch(e) {}
@@ -386,9 +387,20 @@ function nowTime(){ return new Date().toLocaleTimeString([], {hour:'numeric', mi
     const v = (await r.json()).version;
     if (v && v !== APP_VERSION && sessionStorage.getItem('corrigo_reloaded_for') !== v) {
       sessionStorage.setItem('corrigo_reloaded_for', v);
-      location.replace(location.pathname + '?v=' + encodeURIComponent(v) + '-' + Date.now());
+      var extra = '';
+      try { if (new URLSearchParams(location.search).get('notice') === 'test') extra = '&notice=test'; } catch (e2) {}
+      location.replace(location.pathname + '?v=' + encodeURIComponent(v) + '-' + Date.now() + extra);
     }
   } catch(e) {}
+})();
+(function () {
+  try {
+    if (new URLSearchParams(location.search).get('notice') !== 'test') return;
+  } catch (e) { return; }
+  var box = document.getElementById('notifyBox');
+  var banner = document.getElementById('notifyTapBanner');
+  if (box) box.style.display = 'block';
+  if (banner) banner.style.display = 'block';
 })();
 let currentPhoto = null;
 let lineItemCount = 0;

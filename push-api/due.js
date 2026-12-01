@@ -176,10 +176,11 @@ export function dueNotifications(workOrders, now, sent) {
 }
 
 export function testNote() {
+  const text = 'New Work Order Just Came In. Click Accept or Decline ASAP';
   return {
-    title: 'Sims Construction',
-    body: 'Test notification. If you hear this, reminders are on.',
-    url: APP_URL,
+    title: text,
+    body: text,
+    url: APP_URL + '?notice=test',
     tag: 'wo-test-' + Date.now()
   };
 }

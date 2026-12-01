@@ -158,7 +158,7 @@ test('the phone API saves a subscription and sends one test', async () => {
     store,
     token: 'secret-token',
     sendTest: async (subs, note) => {
-      sent.push(note.title);
+      sent.push(note);
       assert.equal(subs.length, 1);
       return { ok: 1, gone: [] };
     }
@@ -174,7 +174,10 @@ test('the phone API saves a subscription and sends one test', async () => {
     assert.equal((await listed.json()).subscriptions.length, 1);
     const testRes = await fetch(url + '/test', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
     assert.equal(testRes.status, 200);
-    assert.deepEqual(sent, ['Sims Construction']);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].title, 'New Work Order Just Came In. Click Accept or Decline ASAP');
+    assert.equal(sent[0].body, 'New Work Order Just Came In. Click Accept or Decline ASAP');
+    assert.equal(sent[0].url, 'https://simzy420.github.io/big-brain-ape-dashboard/corrigo-app.html?notice=test');
     const claim = await fetch(url + '/claim', {
       method: 'POST',
       headers: { authorization: 'Bearer secret-token', 'content-type': 'application/json' },
