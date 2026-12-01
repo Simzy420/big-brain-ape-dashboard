@@ -241,7 +241,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v70-202612012135</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
+<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v71-202612012145</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
 <div id="woSearchPanel" style="display:none"></div>
 <div id="notifyBox" class="wrap" style="display:none;padding-bottom:0">
   <p id="notifyTapBanner" class="card" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
@@ -389,7 +389,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v70-202612012135'; // v70: Almost Due tab is gone; ⚠️ uses that list and links open the job's own tab
+const APP_VERSION = 'v71-202612012145'; // v71: no Super Grok Bot fallback; empty handledBy stays blank
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 function setSyncStatus(msg, color){
   try { localStorage.setItem('corrigo_last_sync_status', msg); } catch(e) {}
@@ -932,7 +932,11 @@ function fmtLoc(loc){
   return [line1, line2].filter(Boolean).map(escHtml).join('<br>');
 }
 function handledByName(w){
-  return String((w && (w.addedBy || w.handledBy)) || '').replace(/\s+/g, ' ').trim();
+  // Blank when neither name is set. addedBy is the other bot's own label.
+  // handledBy is shown only when that field is non-empty. No hardcoded name.
+  const added = String(w && w.addedBy || '').replace(/\s+/g, ' ').trim();
+  const handled = String(w && w.handledBy || '').replace(/\s+/g, ' ').trim();
+  return added || handled;
 }
 function woTitle(w, tab){
   const num = escHtml(w && w.number || '');
@@ -2578,7 +2582,8 @@ function filledScore(w){
   return n;
 }
 // Same work-order number, two stored copies: keep the copy with more filled
-// fields, then fill any blanks from the other. handledBy survives either way.
+// fields, then fill any blanks from the other. A non-empty handledBy on
+// either copy is kept. Nothing here fills in a bot name.
 function mergeWoCopies(copies){
   const list = (copies || []).filter(w => w && typeof w === 'object');
   if (!list.length) return null;

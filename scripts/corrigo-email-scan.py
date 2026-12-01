@@ -18,7 +18,9 @@ number, amount, date, customer, site) so the app's Paid tab can pick it up.
 A paid WO is not left as "inbox" or "sent_to_corrigo". Updating a work order
 that was already submitted keeps the fields the app's Corrigo Receipt reads
 (hours, rate, materials, photos, dates, Corrigo totals) and any invoice link.
-Rows this scanner adds or updates get handledBy "Super Grok Bot".
+Auto-added rows leave handledBy unset. A paid update never writes handledBy,
+so a name another bot already set stays put. The label above the NTE is only
+for a bot that personally set that field.
 New rows also get addedBy "Corrigo Bot" so the app can show which bot added them.
 
 Usage:  python3 scripts/corrigo-email-scan.py emails.json [--dry-run] [--push]
@@ -27,7 +29,6 @@ Prints "NO_NEW_WOS" when nothing is added (the routine stays quiet then).
 import json, re, sys, subprocess, datetime, os
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HANDLED_BY = 'Super Grok Bot'
 ADDED_BY = 'Corrigo Bot'
 SENDERS = ('garysims60@msn.com', 'alerts@am.corrigopro.com')
 ASSIGN_RE = re.compile(r'\bThe new (.+?) work order #\s*([A-Z0-9][A-Z0-9.\-]+?)\s+received from\s+(.+?)\s*$', re.I)
@@ -260,7 +261,6 @@ def parse(msg):
         'date': banner,  # old scanner stored the text beside "Date Created:" here
         'type': field(body, 'Type', True),
         'status': 'inbox',
-        'handledBy': HANDLED_BY,
         'addedBy': ADDED_BY,
         'prewrittenDescription': prewritten_description(problem or expanded or ''),
         'emailJobDescription': None,  # filled below
@@ -396,9 +396,8 @@ def apply_paid(row, info):
     if row.get('status') != 'paid':
         row['status'] = 'paid'
         changed = True
-    if row.get('handledBy') != HANDLED_BY:
-        row['handledBy'] = HANDLED_BY
-        changed = True
+    # handledBy is personal to whichever bot set it. A paid notice must not
+    # fill it in or replace a name that is already there.
     if not str(row.get('addedBy') or '').strip():
         row['addedBy'] = ADDED_BY
         changed = True
@@ -460,7 +459,6 @@ def new_paid_row(info):
         'type': None,
         'status': 'paid',
         'corrigoStatus': 'Paid',
-        'handledBy': HANDLED_BY,
         'addedBy': ADDED_BY,
         'invoiceNumber': info.get('invoiceNumber'),
         'invoiceAmount': amount,

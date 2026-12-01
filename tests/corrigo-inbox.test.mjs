@@ -1906,6 +1906,45 @@ test('Super Grok Bot sits above the NTE only when handledBy is set', async () =>
   await page.close();
 });
 
+test('dedupe keeps a non-empty handledBy and does not invent Super Grok Bot', async () => {
+  const named = wo({
+    id: 'named-thin',
+    number: 'J5015189-00450',
+    handledBy: 'Casey',
+    description: 'Leak',
+    emailContent: 'Description: Leak\n',
+    emailSummary: 'Leak',
+    emailJobDescription: 'Leak',
+    prewrittenDescription: ''
+  });
+  const fuller = wo({
+    id: 'full-blank',
+    number: 'J5015189-00450',
+    handledBy: '',
+    workDescription: 'Checked the roof and sealed the leak.',
+    comment: 'Sealed it.',
+    emailSummary: 'Leak plus a longer summary for the fuller copy.'
+  });
+  const blankA = wo({ id: 'blank-a', number: 'J5015189-00451', handledBy: '   ' });
+  const blankB = wo({ id: 'blank-b', number: 'J5015189-00451', workDescription: 'Second copy with more text.' });
+  const { page } = await openApp({ workOrders: [fuller, named, blankA, blankB] });
+  const cards = await page.evaluate(() => [...document.querySelectorAll('#inbox .card')].map(card => ({
+    text: card.innerText,
+    html: (card.querySelector('.wo-card-header') || {}).innerHTML || '',
+    count: document.querySelectorAll('#inbox .card').length
+  })));
+  const kept = cards.filter(card => card.text.includes('J5015189-00450'));
+  const blank = cards.filter(card => card.text.includes('J5015189-00451'));
+  assert.equal(kept.length, 1, 'duplicate number collapses to one card');
+  assert.match(kept[0].html, /class="wo-handled">Casey</);
+  assert.equal(kept[0].html.includes('Super Grok Bot'), false);
+  assert.equal(blank.length, 1, 'blank duplicate collapses to one card');
+  assert.equal(blank[0].html.includes('wo-handled'), false);
+  assert.equal(blank[0].html.includes('Super Grok Bot'), false);
+  assert.match(blank[0].html, /class="wo-est">NTE \$500\.00</);
+  await page.close();
+});
+
 test('a paid server job hidden by a removal override cannot stay in the inbox', async () => {
   const paid = {
     id: 'wo_completed_test_2',
