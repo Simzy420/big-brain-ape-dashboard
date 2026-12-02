@@ -2,28 +2,17 @@
   "address": "0x37a8023762c69f7150d878733fd9f635f1070fc6",
   "network": "mainnet",
   "abstraction": "unifiedAccount",
-  "accountValue": "1154.069351",
-  "withdrawable": "905.206889",
-  "positions": [
-    {
-      "token": "xyz:GOLD",
-      "size": "0.2",
-      "entryPx": "3559.2",
-      "unrealizedPnl": "15.04",
-      "marginUsed": "248.862462",
-      "leverage": {
-        "type": "isolated",
-        "value": 3,
-        "rawUsd": "-478.017538"
-      }
-    }
-  ],
+  "accountValue": "1158.306200",
+  "withdrawable": "1158.306200",
+  "positions": [],
   "spotBalances": [
     {
       "token": "USDC",
-      "total": "1154.069351",
-      "hold": "248.862462",
-      "usdValue": "1154.069351"
+      "total": "1158.306200",
+      "hold": "0.0",
+      "usdValue": "1158.306200"
     }
-  ]
+  ],
+  "lastUpdated": "2026-12-02T13:35:00Z",
+  "note": "GOLD position closed at $3,658.9. Realized PnL ~+$19.42. Now 100% cash."
 }
