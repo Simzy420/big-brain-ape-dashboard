@@ -2,15 +2,27 @@
   "address": "0x37a8023762c69f7150d878733fd9f635f1070fc6",
   "network": "mainnet",
   "abstraction": "unifiedAccount",
-  "accountValue": "1158.306200",
-  "withdrawable": "1158.306200",
-  "positions": [],
+  "accountValue": "1157.928069",
+  "withdrawable": "1095.43",
+  "positions": [
+    {
+      "token": "xyz:GOLD",
+      "side": "long",
+      "size": "0.05",
+      "entryPx": "3769.8",
+      "leverage": "3x isolated",
+      "marginUsed": "62.488535",
+      "unrealizedPnl": "-0.02",
+      "openedAt": "2026-12-03T13:55:00Z",
+      "thesis": "Pre-FOMC gold probe. Silver leading indicator reignited (+8%). 10Y yields rolling from 5.07% to 5.01%. DXY failed to hold 105.10 intraday high — exhaustion signal. FOMC Dec 9 in 6 days — dovish surprise catalyst."
+    }
+  ],
   "spotBalances": [
     {
       "token": "USDC",
-      "total": "1158.3062",
-      "hold": "0.0",
-      "usdValue": "1158.306200"
+      "total": "1157.928069",
+      "hold": "62.488535",
+      "usdValue": "1157.928069"
     }
   ]
 }
