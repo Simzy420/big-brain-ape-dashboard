@@ -16,7 +16,13 @@
 <title>Sims Construction — Work Orders</title>
 <style>
 body { margin:0; background:#0f0f17; color:#fff; font-family:-apple-system,sans-serif; }
-header { padding:16px; background:linear-gradient(135deg,#0099ff,#00cc66); position:sticky; top:0; z-index:20; }
+header { padding:12px 16px 14px; background:linear-gradient(135deg,#0099ff,#00cc66); position:sticky; top:0; z-index:20; }
+.ver-tag { position:absolute; top:6px; right:8px; font-size:12px; font-weight:700; letter-spacing:.02em; color:rgba(255,255,255,.62); }
+#brandLockup { position:relative; width:240px; max-width:68%; margin:8px auto 2px; }
+#brandLogo { display:block; width:100%; height:auto; border-radius:18px; }
+#syncLight { appearance:none; -webkit-appearance:none; position:absolute; top:8px; right:8px; width:16px; height:16px; min-height:16px; border-radius:50%; border:2px solid #fff; background:#ef4444; box-shadow:0 0 8px #ef4444; padding:0; margin:0; cursor:pointer; z-index:2; }
+#syncLightTip { display:none; position:absolute; top:22px; right:-6px; background:#111; color:#fff; font-size:13px; font-weight:700; line-height:1.2; padding:6px 8px; border-radius:8px; white-space:nowrap; pointer-events:none; }
+#syncLight.show-tip #syncLightTip { display:block; }
 #totalPaid { margin-top:10px; background:#0f0f17; color:#00cc66; border-radius:12px; padding:12px 14px; font-size:22px; font-weight:800; text-align:center; line-height:1.3; }
 h1 { margin:0; font-size:24px; }
 .tabs { display:flex; gap:8px; overflow:auto; padding:12px; align-items:flex-end; }
@@ -241,24 +247,9 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><h1>Sims Construction</h1><p>Work orders <span id="appVersion" style="font-size:20px;font-weight:700;opacity:1;">v71-202612012145</span></p><p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><button class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button><div id="totalPaid">💰 Total Paid: $0.00</div></header>
+<header><span id="appVersion" class="ver-tag">v72</span><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo.jpg" alt="Church Work Orders" width="600" height="601"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><div id="totalPaid">💰 Total Paid: $0.00</div></header>
 <div id="woSearchPanel" style="display:none"></div>
-<div id="notifyBox" class="wrap" style="display:none;padding-bottom:0">
-  <p id="notifyTapBanner" class="card" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
-  <div id="notifyIosHelp" class="card" style="display:none">
-    <p style="font-size:22px;font-weight:800;margin:0 0 8px">Turn on notifications</p>
-    <p style="font-size:18px;line-height:1.4;margin:0 0 8px">On iPhone, alerts only work from the Home Screen icon.</p>
-    <ol style="font-size:18px;line-height:1.45;margin:0;padding-left:22px">
-      <li>Tap the Share button</li>
-      <li>Tap Add to Home Screen</li>
-      <li>Open Sims Construction from the new icon</li>
-      <li>Tap Turn on notifications</li>
-    </ol>
-  </div>
-  <button id="notifyOnBtn" class="big accept" style="display:none" type="button">Turn on notifications</button>
-  <p id="notifyStatus" class="muted" style="display:none;font-size:18px"></p>
-  <button id="notifyTestBtn" class="big save" style="display:none" type="button">Send test notification</button>
-</div>
+<p id="notifyTapBanner" class="card wrap" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
 <div class="tabs">
   <div class="stepwrap"><div class="steplabel">Step 1 ⭐️</div><button class="tab" onclick="show('inbox')">Inbox <span id="inboxCount">0</span></button></div>
   <div class="stepwrap"><div class="steplabel">Step 2 ⭐️</div><button class="tab" onclick="show('accepted')">Accepted <span id="acceptedCount">0</span></button></div>
@@ -335,10 +326,31 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 
   <div id="settings" style="display:none">
     <div class="card">
+      <h2 style="margin:0 0 8px 0;">Sync</h2>
+      <p id="syncStatus" style="font-size:14px;margin:4px 0;color:#aaa;">Sync: starting…</p>
+      <p style="margin-top:12px;">This phone: <b id="deviceNameLabel"></b> <button class="big save" onclick="setDeviceName()" style="margin-top:4px;">📱 Name This Phone</button></p>
+      <button id="reloadWorkOrders" class="big accept" style="margin-top:8px;font-size:18px;padding:10px 20px;" onclick="forceReload()">🔄 Reload Work Orders</button>
+    </div>
+    <div class="card" id="notifyBox" style="display:none">
+      <h2 style="margin:0 0 8px 0;">🔔 Notifications</h2>
+      <div id="notifyIosHelp" class="card" style="display:none">
+        <p style="font-size:22px;font-weight:800;margin:0 0 8px">Turn on notifications</p>
+        <p style="font-size:18px;line-height:1.4;margin:0 0 8px">On iPhone, alerts only work from the Home Screen icon.</p>
+        <ol style="font-size:18px;line-height:1.45;margin:0;padding-left:22px">
+          <li>Tap the Share button</li>
+          <li>Tap Add to Home Screen</li>
+          <li>Open Sims Construction from the new icon</li>
+          <li>Tap Turn on notifications</li>
+        </ol>
+      </div>
+      <button id="notifyOnBtn" class="big accept" style="display:none" type="button">Turn on notifications</button>
+      <p id="notifyStatus" class="muted" style="display:none;font-size:18px"></p>
+      <button id="notifyTestBtn" class="big save" style="display:none" type="button">Send test notification</button>
+    </div>
+    <div class="card">
       <p class="muted">Paste the GitHub token once. It stays on this phone.</p>
       <input id="token" type="password" placeholder="ghp_...">
       <button class="big save" onclick="saveToken()">Save Token</button>
-      <p style="margin-top:12px;">This phone: <b id="deviceNameLabel"></b> <button class="big save" onclick="setDeviceName()" style="margin-top:4px;">📱 Name This Phone</button></p>
       <p id="status" class="muted"></p>
     </div>
     <div class="card">
@@ -389,8 +401,37 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v71-202612012145'; // v71: no Super Grok Bot fallback; empty handledBy stays blank
+const APP_VERSION = 'v72-202612052110'; // v72: logo header; sync and notifications live in Settings; Accepted/Declined stay out of Inbox
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
+let syncPendingTimer = null;
+let syncLightOk = false;
+function paintSyncLight(ok, tip){
+  syncLightOk = !!ok;
+  const light = document.getElementById('syncLight');
+  if (!light) return;
+  const tipText = tip || (ok ? 'Synced to bot' : 'Not synced');
+  light.style.background = ok ? '#22c55e' : '#ef4444';
+  light.style.boxShadow = ok ? '0 0 8px #22c55e' : '0 0 8px #ef4444';
+  light.setAttribute('aria-label', tipText);
+  const tipEl = document.getElementById('syncLightTip');
+  if (tipEl) tipEl.textContent = tipText;
+}
+function applySyncLight(msg){
+  const m = String(msg || '');
+  const offline = navigator.onLine === false || /\boffline\b/i.test(m);
+  const failed = /fail/i.test(m) || offline;
+  const synced = /Synced to bot/i.test(m) && !failed;
+  const pending = /Syncing|starting/i.test(m);
+  clearTimeout(syncPendingTimer);
+  if (synced) { paintSyncLight(true, 'Synced to bot'); return; }
+  if (failed) { paintSyncLight(false, 'Not synced'); return; }
+  if (pending) {
+    if (!syncLightOk) paintSyncLight(false, 'Not synced');
+    syncPendingTimer = setTimeout(function(){ paintSyncLight(false, 'Not synced'); }, 20000);
+    return;
+  }
+  paintSyncLight(false, 'Not synced');
+}
 function setSyncStatus(msg, color){
   try { localStorage.setItem('corrigo_last_sync_status', msg); } catch(e) {}
   const el = document.getElementById('syncStatus');
@@ -401,7 +442,20 @@ function setSyncStatus(msg, color){
     el.innerHTML = '<span style="flex:0 0 14px;width:14px;height:14px;border-radius:50%;background:' + dot[0] + ';box-shadow:' + dot[1] + ';border:1px solid rgba(0,0,0,.35);"></span><span></span>';
     el.lastChild.textContent = m;
   }
+  try { applySyncLight(msg); } catch(e) {}
 }
+(function(){
+  const light = document.getElementById('syncLight');
+  if (light) light.addEventListener('click', function(){
+    light.classList.add('show-tip');
+    clearTimeout(light._tip);
+    light._tip = setTimeout(function(){ light.classList.remove('show-tip'); }, 2200);
+  });
+  window.addEventListener('offline', function(){ try { paintSyncLight(false, 'Not synced'); } catch(e) {} });
+  window.addEventListener('online', function(){
+    try { const el = document.getElementById('syncStatus'); applySyncLight(el ? el.innerText : ''); } catch(e) {}
+  });
+})();
 function nowTime(){ return new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }
 // If Safari served an old cached copy, reload once with a cache-busting URL
 (async function checkFreshVersion(){
@@ -3081,6 +3135,40 @@ function placeCorrigoAccepted(w){
     saveData('corrigo_accepted', accepted);
   }
 }
+function placeCorrigoDeclined(w){
+  const num = String(w.number);
+  if (laterStageHas(num)) return;
+  ['corrigo_accepted','corrigo_bidding','corrigo_saved'].forEach(t => {
+    const a = getData(t), k = a.filter(x => String(x.number) !== num);
+    if (k.length !== a.length) saveData(t, k);
+  });
+  let declined = getData('corrigo_declined');
+  if (!declined.some(x => String(x.number) === num)) {
+    declined.unshift(Object.assign({}, w, { status: 'declined', fromOverride: true }));
+    saveData('corrigo_declined', declined);
+  }
+}
+// v72: first placement. Corrigo Accepted/Declined uses that tab so a decided WO never lands in Inbox.
+// forceTab is the lock and wins over status and corrigoStatus. A later server stage still beats a stale lock.
+function forceTabLock(w){
+  try {
+    const ovs = Array.isArray(LAST_OVERRIDES) ? LAST_OVERRIDES : [];
+    const o = ovs.filter(o => o.forceTab && OV_TABS[o.forceTab] && ovMatches(o, w) && !overrideIsBehindServer(o)).pop();
+    return o ? String(o.forceTab) : '';
+  } catch (e) { return ''; }
+}
+function placementDecision(w){
+  const lock = forceTabLock(w);
+  if (lock) return lock;
+  const st = String(w && w.status || '').toLowerCase().trim();
+  const cs = String(w && w.corrigoStatus || '').toLowerCase().trim();
+  if (st === 'completed' || st === 'disputed' || st === 'submitted' || st === 'sent_to_corrigo' || st === 'paid' || st === 'resolved') return '';
+  if (st === 'declined') return 'declined';
+  if (st === 'accepted' || (w && w.corrigoAccepted === true)) return 'accepted';
+  if (cs === 'declined') return 'declined';
+  if (cs === 'accepted') return 'accepted';
+  return '';
+}
 async function loadJobs(){
   let workOrdersOk = false, actionsOk = false;
   try {
@@ -3160,9 +3248,12 @@ async function loadJobs(){
           if (exIdx < 0) sent.unshift(merged);
           else sent[exIdx] = merged;
           saveData('corrigo_sent_to_corrigo', sent);
-        } else if (w.status === 'accepted' || (w.corrigoAccepted === true && w.status !== 'completed' && w.status !== 'disputed')) {
+        } else if (placementDecision(w) === 'accepted') {
           inbox = inbox.filter(x => normStrict(x && x.number) !== normStrict(num));
           placeCorrigoAccepted(w);
+        } else if (placementDecision(w) === 'declined') {
+          inbox = inbox.filter(x => normStrict(x && x.number) !== normStrict(num));
+          placeCorrigoDeclined(w);
         }
       });
       // Rebuild seen AFTER status sync so moved WOs aren't skipped
@@ -3182,8 +3273,10 @@ async function loadJobs(){
           let completed = getData('corrigo_completed');
           completed.unshift(w);
           saveData('corrigo_completed', completed);
-        } else if (w.status === 'accepted' || w.corrigoAccepted === true) {
+        } else if (placementDecision(w) === 'accepted') {
           placeCorrigoAccepted(w);
+        } else if (placementDecision(w) === 'declined') {
+          placeCorrigoDeclined(w);
         } else {
           inbox.unshift(w);
         }
@@ -4026,7 +4119,7 @@ function woSearchChrome(hide){
   const tabs = document.querySelector('.tabs');
   const main = document.getElementById('inbox') && document.getElementById('inbox').parentElement;
   const notify = document.getElementById('notifyBox');
-  const reload = document.querySelector('header button.big');
+  const reload = document.getElementById('reloadWorkOrders');
   const total = document.getElementById('totalPaid');
   if (!tabs || !main) return;
   if (hide) {
