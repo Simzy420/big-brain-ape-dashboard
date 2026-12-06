@@ -20,7 +20,7 @@ header { padding:0; margin:0; background:#0f0f17; position:relative; z-index:20;
 .ver-tag { position:absolute; top:0; right:28px; appearance:none; -webkit-appearance:none; background:transparent; border:0; margin:0; padding:10px 12px; min-height:36px; min-width:44px; box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; font-family:inherit; font-size:12px; font-weight:700; letter-spacing:.02em; line-height:1; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.85); z-index:3; cursor:pointer; -webkit-tap-highlight-color:rgba(255,255,255,.25); border-radius:8px; }
 .ver-tag:active { opacity:.55; background:rgba(255,255,255,.18); }
 #brandLockup { position:relative; width:100%; max-width:none; margin:0; line-height:0; }
-#brandLogo { display:block; width:100%; height:auto; aspect-ratio:600/601; object-fit:cover; object-position:center; border-radius:0; }
+#brandLogo { display:block; width:100%; height:auto; aspect-ratio:1/1; object-fit:contain; object-position:center; border-radius:0; }
 #syncLight { appearance:none; -webkit-appearance:none; position:absolute; top:8px; right:8px; width:16px; height:16px; min-height:16px; border-radius:50%; border:2px solid #fff; background:#ef4444; box-shadow:0 0 8px #ef4444; padding:0; margin:0; cursor:pointer; z-index:3; }
 #syncLightTip { display:none; position:absolute; top:22px; right:-6px; background:#111; color:#fff; font-size:13px; font-weight:700; line-height:1.2; padding:6px 8px; border-radius:8px; white-space:nowrap; pointer-events:none; }
 #syncLight.show-tip #syncLightTip { display:block; }
@@ -249,7 +249,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v75</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo.jpg" alt="Church Work Orders" width="600" height="601"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
+<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v76</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
 <div id="woToolbar"><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><div id="totalPaid">💰 Total Paid: $0.00</div></div>
 <div id="woSearchPanel" style="display:none"></div>
 <p id="notifyTapBanner" class="card wrap" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
@@ -404,7 +404,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v75-202612061945'; // v75: 00441 to Accepted; more detailed pre-written work descriptions
+const APP_VERSION = 'v76-202612061254'; // v76: 00441 acceptance proof; new header logo
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
