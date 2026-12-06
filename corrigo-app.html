@@ -38,7 +38,7 @@ h1 { margin:0; font-size:24px; }
 .undo-btn { display:inline-block; margin-top:8px; background:transparent; border:1px solid #aaa; color:#fff; border-radius:10px; padding:8px 14px; font-size:16px; font-weight:700; }
 .wrap { padding:12px; }
 .card { background:#1c1c2e; border-radius:16px; padding:16px; margin-bottom:12px; }
-.card.wo-focus { box-shadow: 0 0 0 4px #ff9f0a; }
+.card.wo-focus { box-shadow: 0 0 0 4px #ff9f0a; scroll-margin-top: var(--wo-sticky-top, 0px); }
 button.big { width:100%; border:0; border-radius:12px; padding:16px; font-size:22px; font-weight:800; color:#fff; margin-top:8px; }
 .accept { background:#00cc66; }
 .decline { background:#ff3b30; }
@@ -259,7 +259,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v78</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
+<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v79</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
 <div id="woToolbar"><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><div id="totalPaid">💰 Total Paid: $0.00</div></div>
 <div id="woSearchPanel" style="display:none"></div>
 <p id="notifyTapBanner" class="card wrap" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
@@ -414,7 +414,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v78-202612062020'; // v78: 00441 front-of-card Angela message with warning marker
+const APP_VERSION = 'v79-202612062100'; // v79: deep-link lands the work order card just under the sticky toolbar
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
@@ -3810,12 +3810,18 @@ function woPushTest() {
     });
   });
 }
-function woPushFocus() {
-  if (window.__woPushFocused) return;
-  var num = '';
-  try { num = new URLSearchParams(location.search).get('wo') || ''; } catch (e) { return; }
-  if (!num) return;
-  var want = String(num).replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s/g, '').toLowerCase();
+function woPushNorm(s) {
+  return String(s).replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s/g, '').toLowerCase();
+}
+function woPushWanted() {
+  try { return new URLSearchParams(location.search).get('wo') || ''; } catch (e) { return ''; }
+}
+function woPushStickyOffset() {
+  var bar = document.getElementById('woToolbar');
+  if (!bar) return 0;
+  return Math.ceil(bar.getBoundingClientRect().height);
+}
+function woPushFind(want) {
   var tabs = ['overdue', 'inbox', 'accepted', 'bidding', 'finalize', 'completedtab', 'senttocorrigo', 'paid', 'declined', 'disputed', 'resolved'];
   for (var i = 0; i < tabs.length; i++) {
     var root = document.getElementById(tabs[i]);
@@ -3824,25 +3830,96 @@ function woPushFocus() {
     for (var c = 0; c < cards.length; c++) {
       var strong = cards[c].querySelector('.wo-card-header strong');
       if (!strong) continue;
-      var got = strong.textContent.replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s/g, '').toLowerCase();
-      if (got !== want) continue;
-      window.__woPushFocused = true;
-      try { show(tabs[i]); } catch (e) {}
-      var again = document.getElementById(tabs[i]);
-      if (!again) return;
-      var found = again.querySelectorAll('.card');
-      for (var j = 0; j < found.length; j++) {
-        var label = found[j].querySelector('.wo-card-header strong');
-        if (!label) continue;
-        var text = label.textContent.replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s/g, '').toLowerCase();
-        if (text !== want) continue;
-        found[j].classList.add('wo-focus');
-        try { found[j].scrollIntoView({ block: 'center' }); } catch (e2) { found[j].scrollIntoView(true); }
-        return;
-      }
-      return;
+      var got = woPushNorm(strong.textContent);
+      if (got === want) return { tab: tabs[i], card: cards[c] };
     }
   }
+  return null;
+}
+function woPushStopPin() {
+  if (typeof window.__woPushPinCleanup === 'function') {
+    var fn = window.__woPushPinCleanup;
+    window.__woPushPinCleanup = null;
+    try { fn(); } catch (e) {}
+  }
+}
+function woPushPinCard(el) {
+  if (!el || !el.isConnected || window.__woPushUserScrolled) return;
+  try { if (history.scrollRestoration) history.scrollRestoration = 'manual'; } catch (e) {}
+  el.classList.add('wo-focus');
+  var offset = woPushStickyOffset();
+  try { document.documentElement.style.setProperty('--wo-sticky-top', offset + 'px'); } catch (e2) {}
+  el.style.scrollMarginTop = offset + 'px';
+  var y = el.getBoundingClientRect().top + (window.pageYOffset || window.scrollY || 0) - offset;
+  if (y < 0) y = 0;
+  window.__woPushPinning = true;
+  try { window.scrollTo(0, y); } catch (e3) {}
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () { window.__woPushPinning = false; });
+  });
+}
+function woPushStartPin(el) {
+  woPushStopPin();
+  if (!el) return;
+  woPushPinCard(el);
+  function onUserIntent() {
+    window.__woPushUserScrolled = true;
+    woPushStopPin();
+  }
+  window.addEventListener('wheel', onUserIntent, { passive: true });
+  window.addEventListener('touchstart', onUserIntent, { passive: true });
+  window.addEventListener('keydown', onUserIntent);
+  function onImg() { if (!window.__woPushUserScrolled) woPushPinCard(el); }
+  var imgs = [];
+  var nodes = el.querySelectorAll('img');
+  for (var i = 0; i < nodes.length; i++) {
+    if (!nodes[i].complete) {
+      nodes[i].addEventListener('load', onImg);
+      nodes[i].addEventListener('error', onImg);
+      imgs.push(nodes[i]);
+    }
+  }
+  function onLoad() { if (!window.__woPushUserScrolled) woPushPinCard(el); }
+  window.addEventListener('load', onLoad);
+  var started = Date.now();
+  var stable = 0;
+  var lastDelta = 999;
+  var timer = setInterval(function () {
+    if (window.__woPushUserScrolled) { woPushStopPin(); return; }
+    if (!el.isConnected) { woPushStopPin(); return; }
+    woPushPinCard(el);
+    var delta = Math.abs(el.getBoundingClientRect().top - woPushStickyOffset());
+    if (delta < 2 && Math.abs(delta - lastDelta) < 1) stable++;
+    else stable = 0;
+    lastDelta = delta;
+    if (stable >= 3 || Date.now() - started > 2000) woPushStopPin();
+  }, 100);
+  window.__woPushPinCleanup = function () {
+    clearInterval(timer);
+    window.removeEventListener('wheel', onUserIntent);
+    window.removeEventListener('touchstart', onUserIntent);
+    window.removeEventListener('keydown', onUserIntent);
+    window.removeEventListener('load', onLoad);
+    for (var i = 0; i < imgs.length; i++) {
+      imgs[i].removeEventListener('load', onImg);
+      imgs[i].removeEventListener('error', onImg);
+    }
+    window.__woPushPinCleanup = null;
+  };
+}
+function woPushFocus() {
+  if (window.__woPushFocusBusy || window.__woPushUserScrolled) return;
+  var num = woPushWanted();
+  if (!num) return;
+  var want = woPushNorm(num);
+  var hit = woPushFind(want);
+  if (!hit) return;
+  window.__woPushFocusBusy = true;
+  try { show(hit.tab); } catch (e) {}
+  window.__woPushFocusBusy = false;
+  hit = woPushFind(want);
+  if (!hit) return;
+  woPushStartPin(hit.card);
 }
 try { card = safeCardFn(card); disputedCard = safeCardFn(disputedCard); resolvedCard = safeCardFn(resolvedCard); sentCard = safeCardFn(sentCard); paidCard = safeCardFn(paidCard); } catch (e) {}
 (function () {
@@ -3851,6 +3928,7 @@ try { card = safeCardFn(card); disputedCard = safeCardFn(disputedCard); resolved
   if (on) on.addEventListener('click', function () { woPushTurnOn(); });
   if (testBtn) testBtn.addEventListener('click', function () { woPushTest(); });
   try { woPushRefresh(); } catch (e) {}
+  try { if (history.scrollRestoration) history.scrollRestoration = 'manual'; } catch (e) {}
   if (typeof render === 'function') {
     var prevRender = render;
     render = function () {
