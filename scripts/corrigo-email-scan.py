@@ -75,31 +75,75 @@ def field(body, label, multiline_next=False):
 
 
 
-def prewritten_description(text):
-    """Deterministic past-tense 'work done' note from the job's problem text (no API calls)."""
+def place_from_wo(wo):
+    if not isinstance(wo, dict):
+        return ''
+    prop = ' '.join(str(wo.get('property') or wo.get('requestedBy') or '').split()).strip()
+    loc = ' '.join(str(wo.get('location') or '').split()).strip()
+    states = {'ID': 'Idaho', 'WY': 'Wyoming', 'UT': 'Utah', 'MT': 'Montana', 'NV': 'Nevada', 'OR': 'Oregon', 'WA': 'Washington', 'CO': 'Colorado'}
+    city = ''
+    m = re.search(r',\s*([A-Za-z][A-Za-z .\'-]+),\s*([A-Z]{2})\b', loc)
+    if m:
+        name = ' '.join(w.capitalize() for w in m.group(1).split())
+        city = name + ', ' + states.get(m.group(2), m.group(2))
+    street = loc.split(',')[0].strip() if loc else ''
+    if prop and city:
+        return 'at the ' + prop + ' church' + ((' at ' + street) if street else '') + ' in ' + city
+    if prop:
+        return 'at ' + prop
+    if city and street:
+        return 'at ' + street + ' in ' + city
+    if loc:
+        return 'at ' + loc
+    return ''
+
+
+def prewritten_description(text, wo=None):
+    """Past-tense work note from the job's problem text, location, and category (no API calls)."""
     t = re.sub(r'_{3,}', ' ', text or '')
     t = re.sub(r'^\s*[^\n]*>[^\n]*\n(?:[^\n]*\n)?', '', t.strip() + '\n') if '>' in t else t
     t = re.sub(r'^(?:[^:\n]{1,40}:){1,3}\s*', '', t.strip())
     t = re.sub(r'^Description:\s*', '', t).strip().strip('\u201c\u201d"').strip()
+    t = re.sub(r'\s+', ' ', t).strip()
+    t = re.sub(r'^FIR\s*[-—]\s*Title:\s*', '', t, flags=re.I).strip()
     low = t.lower()
     parts = []
-    if 'roof' in low and 'inspect' in low:
-        parts.append('I completed the roof inspection and everything looks good.')
+    where = place_from_wo(wo)
+    at = (' ' + where) if where else ''
+    if ('roof' in low and re.search(r'inspect|inspection', low)) or 'roofing inspection' in low:
+        parts.append('I completed the roof inspection' + at + '.')
         chk = []
-        if 'leak' in low: chk.append('potential leaks')
+        if 'leak' in low: chk.append('existing and potential leaks')
         if re.search(r'shingle|tile|membrane', low): chk.append('damaged or missing shingles')
-        if re.search(r'flashing|seal|pipe|vent|penetration', low): chk.append('the flashing and seals around the pipes and vents')
-        if chk: parts.append('I looked for ' + (', '.join(chk[:-1]) + ' and ' + chk[-1] if len(chk) > 1 else chk[0]) + '.')
+        if re.search(r'flashing|seal|pipe|vent|penetration', low): chk.append('the flashing and seals around the pipes, vents, and other roof penetrations')
+        if chk:
+            parts.append('I looked for ' + (', '.join(chk[:-1]) + ', and ' + chk[-1] if len(chk) > 1 else chk[0]) + '.')
+        if re.search(r'gutter|downspout|drainage', low):
+            parts.append('I checked the gutters and downspouts for blockages and confirmed they drain properly.')
+        if re.search(r'immediate repair|winter weather', low):
+            parts.append('I addressed anything that needed immediate repair to prevent winter weather damage.')
+    elif re.search(r'faucet', low):
+        parts.append('I repaired the leaky faucet' + at + '.')
+        if re.search(r'carpet|seep|adjacent', low):
+            parts.append('I stopped the leak and checked the surrounding area to confirm it was no longer getting wet.')
+        else:
+            parts.append('I checked the fixture and the area around it to confirm the leak had stopped.')
     elif 'leak' in low:
-        parts.append('I checked out the reported leak and took care of it.')
-    if 'gutter' in low and 'repair' in low:
-        parts.append('I cleaned out the gutters and downspouts, repaired the damaged gutter sections, and made sure they drain properly.')
-    elif 'gutter' in low:
-        parts.append('I cleaned out the gutters and downspouts and made sure they drain properly.')
+        parts.append('I investigated and repaired the reported leak' + at + '.')
+        parts.append('I found the source of the leak, completed the repair, and checked the area to confirm it was no longer leaking.')
+    if not (parts and 'roof inspection' in parts[0].lower()):
+        if 'gutter' in low and 'repair' in low:
+            parts.append('I cleaned out the gutters and downspouts' + at + ', repaired the damaged gutter sections, and made sure they drain properly.')
+        elif 'gutter' in low:
+            parts.append('I cleaned out the gutters and downspouts' + at + ' and made sure they drain properly.')
     if not parts:
         first = re.split(r'(?<=[.!?])\s', t)[0].strip().rstrip('.') if t else ''
-        parts.append(('I completed the requested work: ' + first[0].lower() + first[1:] + '.') if first else 'I completed the requested work.')
-    return ' '.join(parts) + ' Job complete.'
+        if first:
+            parts.append('I completed the requested work' + at + ': ' + first[0].lower() + first[1:] + '.')
+        else:
+            parts.append('I completed the requested work' + (at or '') + '.')
+        parts.append('I checked the area when the work was finished.')
+    return ' '.join(parts)
 
 
 
@@ -262,7 +306,7 @@ def parse(msg):
         'type': field(body, 'Type', True),
         'status': 'inbox',
         'addedBy': ADDED_BY,
-        'prewrittenDescription': prewritten_description(problem or expanded or ''),
+        'prewrittenDescription': None,
         'emailJobDescription': None,  # filled below
         'emailSummary': None,
         'bidAmount': None,
@@ -277,6 +321,7 @@ def parse(msg):
         'emailHtml': msg.get('htmlBody') or '',
         'corrigoUrl': None,
     }
+    row['prewrittenDescription'] = prewritten_description(problem or expanded or '', row)
     row['emailJobDescription'] = extract_job_description(body, row.get('description'))
     row['emailSummary'] = build_email_summary(row)
     return row
