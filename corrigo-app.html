@@ -182,6 +182,9 @@ button.big { width:100%; border:0; border-radius:12px; padding:16px; font-size:2
 .accepted-decline-btn { background:#a7f3d0; color:#064e3b; }
 .accepted-unaccept-btn { background:#ddd6fe; color:#3b0764; }
 .accepted-secondary-row .wo-delete { margin-left:0; padding:8px 4px; font-size:14px; min-height:40px; border-radius:10px; }
+.front-note { margin: 12px 0 4px; }
+.front-note-label { font-size: 17px; font-weight: 800; color: #ffcc00; margin: 0 0 8px; line-height: 1.3; }
+.front-note img { display:block; width:100%; height:auto; border-radius:12px; cursor:pointer; background:#111; }
 .line-item .field { margin-bottom: 10px; }
 .line-item .field label { font-size: 16px; }
 .line-item .field input { font-size: 20px; padding: 12px; }
@@ -256,7 +259,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v77</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
+<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v78</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
 <div id="woToolbar"><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><div id="totalPaid">💰 Total Paid: $0.00</div></div>
 <div id="woSearchPanel" style="display:none"></div>
 <p id="notifyTapBanner" class="card wrap" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
@@ -411,7 +414,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v77-202612062006'; // v77: Accepted card buttons — bigger work desc/email, compact Decline/Unaccept/Delete
+const APP_VERSION = 'v78-202612062020'; // v78: 00441 front-of-card Angela message with warning marker
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
@@ -1074,7 +1077,15 @@ function card(w, canAct, tab, dueInfo){
   // Guarantee every card has a delete button, whichever tab it renders on
   const delRow = /deleteWo\(/.test(actionBtns + extraBtns) ? '' : `<div class="btn-row"><button class="wo-delete" onclick="deleteWo('${w.id}')" style="width:100%;margin-top:8px;">🗑️ Delete</button></div>`;
   const midBtns = isAcceptedTab ? (extraBtns + actionBtns) : (actionBtns + extraBtns);
-  return `<div class="card${overdueCls}"><div class="wo-card-header">${woTitle(w, tab)}${estHtml}</div>${dueHtml}${dateHtml}${fmtLoc(loc) ? '<p>'+fmtLoc(loc)+'</p>' : ''}${desc ? '<p>'+desc+'</p>' : ''}${midBtns}${photoBtn}${delRow}${undoHtml}</div>`;
+  return `<div class="card${overdueCls}"><div class="wo-card-header">${woTitle(w, tab)}${estHtml}</div>${dueHtml}${dateHtml}${fmtLoc(loc) ? '<p>'+fmtLoc(loc)+'</p>' : ''}${desc ? '<p>'+desc+'</p>' : ''}${frontNoteHtml(w)}${midBtns}${photoBtn}${delRow}${undoHtml}</div>`;
+}
+function frontNoteHtml(w){
+  const n = w && w.frontNote;
+  const src = n && String(n.image || n.url || '').trim();
+  if (!src) return '';
+  const label = String((n && n.label) || '⚠️ Message from The Church');
+  const alt = String((n && n.alt) || label);
+  return `<div class="front-note"><div class="front-note-label">${escHtml(label)}</div><img src="${escHtml(src)}" alt="${escHtml(alt)}" onclick="event.stopPropagation();openPhotoFull(this.src)"></div>`;
 }
 let corrigoPhotoSeq = 0;
 let corrigoPhotoList = [];
