@@ -175,6 +175,13 @@ button.big { width:100%; border:0; border-radius:12px; padding:16px; font-size:2
   cursor: pointer;
   margin-left: 8px;
 }
+.btn-row.accepted-primary-row { margin-top:12px; gap:10px; align-items:stretch; }
+.accepted-primary-btn { min-height:76px; padding:20px 10px; font-size:22px; font-weight:800; border-radius:14px; margin-top:0; line-height:1.2; }
+.btn-row.accepted-secondary-row { margin-top:10px; gap:6px; }
+.accepted-secondary-btn { flex:1 1 0; width:auto; min-width:0; min-height:40px; padding:8px 4px; font-size:14px; font-weight:700; border:0; border-radius:10px; margin:0; line-height:1.2; white-space:nowrap; cursor:pointer; }
+.accepted-decline-btn { background:#a7f3d0; color:#064e3b; }
+.accepted-unaccept-btn { background:#ddd6fe; color:#3b0764; }
+.accepted-secondary-row .wo-delete { margin-left:0; padding:8px 4px; font-size:14px; min-height:40px; border-radius:10px; }
 .line-item .field { margin-bottom: 10px; }
 .line-item .field label { font-size: 16px; }
 .line-item .field input { font-size: 20px; padding: 12px; }
@@ -249,7 +256,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v76</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
+<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v77</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
 <div id="woToolbar"><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><div id="totalPaid">💰 Total Paid: $0.00</div></div>
 <div id="woSearchPanel" style="display:none"></div>
 <p id="notifyTapBanner" class="card wrap" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
@@ -404,7 +411,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v76-202612061254'; // v76: 00441 acceptance proof; new header logo
+const APP_VERSION = 'v77-202612062006'; // v77: Accepted card buttons — bigger work desc/email, compact Decline/Unaccept/Delete
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
@@ -1047,23 +1054,27 @@ function card(w, canAct, tab, dueInfo){
   const almostDueUnaccept = `<div class="btn-row"><button class="big decline" onclick="unaccept('${w.id}')" style="background:#f44336;">↩ Unaccept</button></div>`;
   const inboxExtras = `<div class="btn-row"><button class="big save" onclick="openBidModal('${w.id}')" style="margin-top:0;">🔨 Bid</button><button class="big save" onclick="saveWo('${w.id}')" style="margin-top:0;background:#666;">💾 Save for Later</button></div><div class="btn-row"><button class="wo-delete" onclick="deleteWo('${w.id}')" style="width:100%;margin-top:0;">🗑️ Delete Work Order</button></div>`;
   const parkedExtras = `<div class="btn-row"><button class="big decline" onclick="unaccept('${w.id}')" style="background:#f44336;">↩ Unaccept</button><button class="wo-delete" onclick="deleteWo('${w.id}')">🗑️ Delete</button></div><p class="muted">Waiting for Corrigo pickup</p>`;
+  const isAcceptedTab = tab === 'accepted' && !dueInfo;
   let actionBtns;
   if (dueInfo && dueInfo.text) actionBtns = bothDecisions + almostDueUnaccept + (canAct ? inboxExtras : '');
   else if (canAct) actionBtns = bothDecisions + inboxExtras;
+  else if (isAcceptedTab) actionBtns = `<div class="btn-row accepted-secondary-row"><button type="button" class="accepted-secondary-btn accepted-decline-btn" onclick="choose('${w.id}','decline')">Decline</button><button type="button" class="accepted-secondary-btn accepted-unaccept-btn" onclick="unaccept('${w.id}')">↩ Unaccept</button><button type="button" class="accepted-secondary-btn wo-delete" onclick="deleteWo('${w.id}')">🗑️ Delete</button></div><p class="muted">Waiting for Corrigo pickup</p>`;
   else if (tab === 'accepted') actionBtns = `<div class="btn-row"><button class="big decline" onclick="choose('${w.id}','decline')">Decline</button></div>` + parkedExtras;
   else actionBtns = parkedExtras;
   // Inbox: Accept/Decline only. Work description is added later on the Accepted tab.
-  const workDescBtn = tab === 'inbox' ? '' : `<button class="email-btn" style="border-color:#ff9500;color:#ff9500;background:rgba(255,149,0,0.15);" onclick="openWorkDesc('${w.id}')">📝 Add Work Description</button>`;
+  const primaryClass = isAcceptedTab ? ' accepted-primary-btn' : '';
+  const workDescBtn = tab === 'inbox' ? '' : `<button class="email-btn${primaryClass}" style="border-color:#ff9500;color:#ff9500;background:rgba(255,149,0,0.15);" onclick="openWorkDesc('${w.id}')">📝 Add Work Description</button>`;
   // Accepted cards always show View Original Email so the row matches, even when no email was saved.
-  const emailBtn = (String(w.emailContent || '').trim() || tab === 'accepted') ? `<button class="email-btn" onclick="viewEmail('${w.id}')">📧 View Original Email</button>` : '';
-  const extraBtns = (workDescBtn || emailBtn) ? `<div class="btn-row">${workDescBtn}${emailBtn}</div>` : '';
+  const emailBtn = (String(w.emailContent || '').trim() || tab === 'accepted') ? `<button class="email-btn${primaryClass}" onclick="viewEmail('${w.id}')">📧 View Original Email</button>` : '';
+  const extraBtns = (workDescBtn || emailBtn) ? `<div class="btn-row${isAcceptedTab ? ' accepted-primary-row' : ''}">${workDescBtn}${emailBtn}</div>` : '';
   const overdueCls = dueInfo && dueInfo.overdue ? ' overdue' : '';
   const decided = decisionFor(w.number);
   const undoHtml = decided && (tab === 'accepted' || tab === 'declined') ? `<button class="undo-btn" onclick="undoDecision('${w.id}')">Undo</button>` : '';
   const photoBtn = corrigoPhotoBtn(w);
   // Guarantee every card has a delete button, whichever tab it renders on
   const delRow = /deleteWo\(/.test(actionBtns + extraBtns) ? '' : `<div class="btn-row"><button class="wo-delete" onclick="deleteWo('${w.id}')" style="width:100%;margin-top:8px;">🗑️ Delete</button></div>`;
-  return `<div class="card${overdueCls}"><div class="wo-card-header">${woTitle(w, tab)}${estHtml}</div>${dueHtml}${dateHtml}${fmtLoc(loc) ? '<p>'+fmtLoc(loc)+'</p>' : ''}${desc ? '<p>'+desc+'</p>' : ''}${actionBtns}${extraBtns}${photoBtn}${delRow}${undoHtml}</div>`;
+  const midBtns = isAcceptedTab ? (extraBtns + actionBtns) : (actionBtns + extraBtns);
+  return `<div class="card${overdueCls}"><div class="wo-card-header">${woTitle(w, tab)}${estHtml}</div>${dueHtml}${dateHtml}${fmtLoc(loc) ? '<p>'+fmtLoc(loc)+'</p>' : ''}${desc ? '<p>'+desc+'</p>' : ''}${midBtns}${photoBtn}${delRow}${undoHtml}</div>`;
 }
 let corrigoPhotoSeq = 0;
 let corrigoPhotoList = [];
