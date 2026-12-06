@@ -16,14 +16,15 @@
 <title>Sims Construction — Work Orders</title>
 <style>
 body { margin:0; background:#0f0f17; color:#fff; font-family:-apple-system,sans-serif; }
-header { padding:12px 16px 14px; background:linear-gradient(135deg,#0099ff,#00cc66); position:sticky; top:0; z-index:20; }
-.ver-tag { position:absolute; top:6px; right:8px; font-size:12px; font-weight:700; letter-spacing:.02em; color:rgba(255,255,255,.62); }
-#brandLockup { position:relative; width:240px; max-width:68%; margin:8px auto 2px; }
-#brandLogo { display:block; width:100%; height:auto; border-radius:18px; }
-#syncLight { appearance:none; -webkit-appearance:none; position:absolute; top:8px; right:8px; width:16px; height:16px; min-height:16px; border-radius:50%; border:2px solid #fff; background:#ef4444; box-shadow:0 0 8px #ef4444; padding:0; margin:0; cursor:pointer; z-index:2; }
+header { padding:0; margin:0; background:#0f0f17; position:relative; z-index:20; }
+.ver-tag { position:absolute; top:8px; right:32px; font-size:12px; font-weight:700; letter-spacing:.02em; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.85); z-index:3; }
+#brandLockup { position:relative; width:100%; max-width:none; margin:0; line-height:0; }
+#brandLogo { display:block; width:100%; height:auto; aspect-ratio:600/601; object-fit:cover; object-position:center; border-radius:0; }
+#syncLight { appearance:none; -webkit-appearance:none; position:absolute; top:8px; right:8px; width:16px; height:16px; min-height:16px; border-radius:50%; border:2px solid #fff; background:#ef4444; box-shadow:0 0 8px #ef4444; padding:0; margin:0; cursor:pointer; z-index:3; }
 #syncLightTip { display:none; position:absolute; top:22px; right:-6px; background:#111; color:#fff; font-size:13px; font-weight:700; line-height:1.2; padding:6px 8px; border-radius:8px; white-space:nowrap; pointer-events:none; }
 #syncLight.show-tip #syncLightTip { display:block; }
-#totalPaid { margin-top:10px; background:#0f0f17; color:#00cc66; border-radius:12px; padding:12px 14px; font-size:22px; font-weight:800; text-align:center; line-height:1.3; }
+#woToolbar { position:sticky; top:0; z-index:20; background:#0f0f17; padding:12px 12px 4px; }
+#totalPaid { margin-top:10px; background:#1c1c2e; color:#00cc66; border-radius:12px; padding:12px 14px; font-size:22px; font-weight:800; text-align:center; line-height:1.3; }
 h1 { margin:0; font-size:24px; }
 .tabs { display:flex; gap:8px; overflow:auto; padding:12px; align-items:flex-end; }
 .stepwrap { display:flex; flex-direction:column; align-items:center; flex-shrink:0; }
@@ -227,7 +228,7 @@ button.big { width:100%; border:0; border-radius:12px; padding:16px; font-size:2
 .save { background:#0099ff; }
 input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-radius:12px; border:0; }
 .muted { color:#aaa; font-size:16px; }
-#woSearchBar { display:flex; gap:8px; margin-top:10px; align-items:stretch; }
+#woSearchBar { display:flex; gap:8px; margin-top:0; align-items:stretch; }
 #woSearchBar input { flex:1 1 auto; width:auto; min-width:0; min-height:52px; margin:0; font-size:20px; }
 #woSearchClear { flex:0 0 56px; width:56px; min-height:52px; border:0; border-radius:12px; background:#fff; color:#111; font-size:28px; font-weight:800; line-height:1; }
 #woSearchPanel { padding:12px 12px 28px; }
@@ -247,7 +248,8 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><span id="appVersion" class="ver-tag">v72</span><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo.jpg" alt="Church Work Orders" width="600" height="601"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><div id="totalPaid">💰 Total Paid: $0.00</div></header>
+<header><span id="appVersion" class="ver-tag">v73</span><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo.jpg" alt="Church Work Orders" width="600" height="601"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
+<div id="woToolbar"><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><div id="totalPaid">💰 Total Paid: $0.00</div></div>
 <div id="woSearchPanel" style="display:none"></div>
 <p id="notifyTapBanner" class="card wrap" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
 <div class="tabs">
@@ -401,7 +403,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v72-202612052110'; // v72: logo header; sync and notifications live in Settings; Accepted/Declined stay out of Inbox
+const APP_VERSION = 'v73-202612061930'; // v73: full-bleed logo header; search, then Total Paid, then tabs
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
