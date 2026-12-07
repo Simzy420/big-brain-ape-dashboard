@@ -1,4 +1,4 @@
-/* Sims Construction push notifications. v80-202612070326 */
+/* Sims Construction push notifications. v81-202612070448 */
 self.addEventListener('install', function () {
   self.skipWaiting();
 });
