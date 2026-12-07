@@ -259,7 +259,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v79</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
+<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v80</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
 <div id="woToolbar"><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div><div id="totalPaid">💰 Total Paid: $0.00</div></div>
 <div id="woSearchPanel" style="display:none"></div>
 <p id="notifyTapBanner" class="card wrap" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
@@ -414,7 +414,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v79-202612062100'; // v79: deep-link lands the work order card just under the sticky toolbar
+const APP_VERSION = 'v80-202612070326'; // v80: picking Start Date also fills End Date to the same day
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
@@ -2353,6 +2353,19 @@ function deleteWo(id){
   }
   alert('Could not find work order to delete.');
 }
+function syncCompleteEndDate(opts){
+  const startEl = document.getElementById('cf_dateStart');
+  const endEl = document.getElementById('cf_dateEnd');
+  if (!startEl || !endEl || !startEl.value) return false;
+  if (opts && opts.onlyIfEmpty && endEl.value) return false;
+  if (endEl.value === startEl.value) return false;
+  endEl.value = startEl.value;
+  return true;
+}
+function onCompleteStartDate(id){
+  syncCompleteEndDate();
+  if (id) autoSaveComplete(id);
+}
 function openCompleteForm(id){
   const completed = getData('corrigo_completed');
   const wo = completed.find(w => w.id === id);
@@ -2367,7 +2380,7 @@ function openCompleteForm(id){
       <input id="cf_hours" type="number" step="0.5" inputmode="decimal" placeholder="Hours worked" style="margin-bottom:10px;" value="${wo.hours||''}" oninput="autoSaveComplete('${id}')">
       <input id="cf_rate" type="number" step="0.01" inputmode="decimal" placeholder="Hourly Rate ($)" style="margin-bottom:10px;" value="${wo.rate||'30'}" oninput="autoSaveComplete('${id}')">
       <div class="field-row" style="margin-bottom:10px;">
-        <div class="field"><label style="color:#aaa;font-size:16px;">Start Date</label><input id="cf_dateStart" type="date" value="${wo.dateStarted||''}" style="margin-top:4px;" oninput="autoSaveComplete('${id}')"></div>
+        <div class="field"><label style="color:#aaa;font-size:16px;">Start Date</label><input id="cf_dateStart" type="date" value="${wo.dateStarted||''}" style="margin-top:4px;" oninput="onCompleteStartDate('${id}')" onchange="onCompleteStartDate('${id}')"></div>
         <div class="field"><label style="color:#aaa;font-size:16px;">End Date</label><input id="cf_dateEnd" type="date" value="${wo.dateCompleted||''}" style="margin-top:4px;" oninput="autoSaveComplete('${id}')"></div>
       </div>
       <input id="cf_invoice" type="text" placeholder="Invoice Number" style="margin-bottom:10px;" value="${wo.invoiceNumber||''}" oninput="autoSaveComplete('${id}')">
@@ -2393,6 +2406,7 @@ function openCompleteForm(id){
   completePhotos = (wo.photos || []).slice();
   formPhotosFromExisting = true;
   renderCompletePhotos();
+  if (syncCompleteEndDate({onlyIfEmpty:true})) autoSaveComplete(id);
 }
 
 let completePhotos = [];
@@ -2579,7 +2593,7 @@ function editSubmittedForm(id){
       <input id="cf_hours" type="number" step="0.5" inputmode="decimal" placeholder="Hours worked" style="margin-bottom:10px;" value="${wo.hours||''}">
       <input id="cf_rate" type="number" step="0.01" inputmode="decimal" placeholder="Hourly Rate ($)" style="margin-bottom:10px;" value="${wo.rate||''}">
       <div class="field-row" style="margin-bottom:10px;">
-        <div class="field"><label style="color:#aaa;font-size:16px;">Start Date</label><input id="cf_dateStart" type="date" value="${wo.dateStarted||''}" style="margin-top:4px;"></div>
+        <div class="field"><label style="color:#aaa;font-size:16px;">Start Date</label><input id="cf_dateStart" type="date" value="${wo.dateStarted||''}" style="margin-top:4px;" oninput="syncCompleteEndDate()" onchange="syncCompleteEndDate()"></div>
         <div class="field"><label style="color:#aaa;font-size:16px;">End Date</label><input id="cf_dateEnd" type="date" value="${wo.dateCompleted||''}" style="margin-top:4px;"></div>
       </div>
       <input id="cf_invoice" type="text" placeholder="Invoice Number" style="margin-bottom:10px;" value="${wo.invoiceNumber||''}">
@@ -2597,6 +2611,7 @@ function editSubmittedForm(id){
     formPhotosFromExisting = true;
     renderCompletePhotos();
   }
+  syncCompleteEndDate({onlyIfEmpty:true});
 }
 
 function addManualWo(){
