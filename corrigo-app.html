@@ -259,20 +259,20 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v81</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
+<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v82</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
 <div id="woToolbar"><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div></div>
 <div id="woSearchPanel" style="display:none"></div>
 <p id="notifyTapBanner" class="card wrap" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
 <div class="tabs">
-  <div class="stepwrap"><div class="steplabel">Step 1 ⭐️</div><button class="tab" onclick="show('inbox')">Inbox <span id="inboxCount">0</span></button></div>
-  <div class="stepwrap"><div class="steplabel">Step 2 ⭐️</div><button class="tab" onclick="show('accepted')">Accepted <span id="acceptedCount">0</span></button></div>
+  <div class="stepwrap"><div class="steplabel">Step 1 ⭐️</div><button class="tab" onclick="show('inbox')">Accept or Decline <span id="inboxCount">0</span></button></div>
+  <div class="stepwrap"><div class="steplabel">Step 2 ⭐️</div><button class="tab" onclick="show('accepted')">Add Work Description <span id="acceptedCount">0</span></button></div>
+  <button class="tab" onclick="show('finalize')">📋 Finalize <span id="finalizeCount">0</span></button>
+  <button class="tab" onclick="show('senttocorrigo')">📤 Submitted <span id="sentToCorrigoCount">0</span></button>
   <button class="tab" onclick="show('bidding')">Bidding <span id="biddingCount">0</span></button>
   <button class="tab" onclick="show('overdue')">⏰ Overdue <span id="overdueCount">0</span></button>
   <button class="tab" onclick="show('disputed')">⚠️ Disputed <span id="disputedCount">0</span></button>
   <button class="tab" onclick="show('resolved')">✅ Resolved <span id="resolvedCount">0</span></button>
-  <button class="tab" onclick="show('finalize')">📋 Finalize <span id="finalizeCount">0</span></button>
   <button class="tab" onclick="show('completedtab')">✅ Completed <span id="completedTabCount">0</span></button>
-  <button class="tab" onclick="show('senttocorrigo')">📤 Submitted <span id="sentToCorrigoCount">0</span></button>
   <button class="tab" onclick="show('paid')">Paid <span id="paidCount">0</span></button>
   <button class="tab" onclick="show('declined')">Declined <span id="declinedCount">0</span></button>
   <button class="tab" onclick="show('addwo')">➕ Add WO</button>
@@ -293,7 +293,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
       <input id="manualWoNumber" type="text" placeholder="Work Order Number (e.g. 15013259-00415)" style="margin-bottom:10px;">
       <input id="manualWoDesc" type="text" placeholder="Description" style="margin-bottom:10px;">
       <input id="manualWoLoc" type="text" placeholder="Location (optional)" style="margin-bottom:10px;">
-      <button class="big accept" onclick="addManualWo()">➕ Add to Inbox</button>
+      <button class="big accept" onclick="addManualWo()">➕ Add to Accept or Decline</button>
     </div>
   </div>
   <div id="finalize" style="display:none">
@@ -414,7 +414,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v81-202612070448'; // v81: Total Paid banner only shows in the Paid tab
+const APP_VERSION = 'v82-202612070616'; // v82: rename Inbox and Accepted tabs and move Finalize and Submitted left
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
@@ -913,7 +913,7 @@ function render(){
              <p style="margin:0;color:#00cc66;font-size:22px;font-weight:800;">TOTAL: $${grandTotal.toFixed(2)}</p>
            </div>`
         : '';
-      return `<div class="card"><div class="wo-card-header"><strong>${w.number||''}</strong>${estWithHandled(w,'')}</div>${cleanDesc(w.description) ? '<p>'+cleanDesc(w.description)+'</p>' : ''}${w.workDescription ? '<p style="color:#ff9500;font-size:16px;">📝 '+w.workDescription+'</p>' : ''}${w.disputeResolved ? '<p style="color:#00cc66;font-size:16px;">✅ Dispute resolved</p>' : ''}${invoiceHtml}${totalHtml}${photosHtml}${corrigoPhotoBtn(w)}<div class="btn-row"><button class="big save" onclick="openCompleteForm('${w.id}')">📋 Enter Hours, Rate & Submit</button></div><div class="btn-row"><button class="big" style="background:#ff9f0a;color:#111;" onclick="backToAccepted('${w.id}')">↩ Back to Accepted</button></div><div class="btn-row"><button class="wo-delete" onclick="deleteWo('${w.id}')" style="width:100%;margin-top:0;">🗑️ Delete Work Order</button></div></div>`;
+      return `<div class="card"><div class="wo-card-header"><strong>${w.number||''}</strong>${estWithHandled(w,'')}</div>${cleanDesc(w.description) ? '<p>'+cleanDesc(w.description)+'</p>' : ''}${w.workDescription ? '<p style="color:#ff9500;font-size:16px;">📝 '+w.workDescription+'</p>' : ''}${w.disputeResolved ? '<p style="color:#00cc66;font-size:16px;">✅ Dispute resolved</p>' : ''}${invoiceHtml}${totalHtml}${photosHtml}${corrigoPhotoBtn(w)}<div class="btn-row"><button class="big save" onclick="openCompleteForm('${w.id}')">📋 Enter Hours, Rate & Submit</button></div><div class="btn-row"><button class="big" style="background:#ff9f0a;color:#111;" onclick="backToAccepted('${w.id}')">↩ Back to Add Work Description</button></div><div class="btn-row"><button class="wo-delete" onclick="deleteWo('${w.id}')" style="width:100%;margin-top:0;">🗑️ Delete Work Order</button></div></div>`;
     }).join('')
     : '<div class="card">No work orders ready to finalize.</div>';
 
@@ -1641,7 +1641,7 @@ function choose(id, action){
     Object.keys(snapshots).forEach(key => saveData(key, snapshots[key]));
     render();
     show('inbox');
-    alert('This phone could not store that. The job is still in the Inbox.');
+    alert('This phone could not store that. The job is still in Accept or Decline.');
     return;
   }
   delete wo.fromOverride;
@@ -1656,7 +1656,7 @@ function choose(id, action){
     saveData(targetKey, getData(targetKey).filter(w => w.id !== id));
     render();
     show('inbox');
-    alert('This phone could not store that. The job is still in the Inbox.');
+    alert('This phone could not store that. The job is still in Accept or Decline.');
     return;
   }
   rememberDecision(num, action);
@@ -3579,7 +3579,7 @@ function closeProof(){ document.getElementById('proofViewer').style.display = 'n
 <script>
 // v17: How to use line at the top of every tab
 const HOWTO = {
-  inbox: 'How to use: Accept or Decline everything in the Inbox. Jobs due within 3 days have a ⚠️ next to the work order number.',
+  inbox: 'How to use: Accept or Decline everything in this tab. Jobs due within 3 days have a ⚠️ next to the work order number.',
   accepted: 'How to use: When the job is completed, add the work description and Save.',
   declined: 'How to use: Jobs you declined. The bot clicks Reject in Corrigo for you; nothing else to do here.',
   bidding: 'How to use: Jobs you sent a bid on. Nothing to do here unless you need to add a work description. A ⚠️ next to the number means the deadline is within 3 days.',
@@ -3590,10 +3590,10 @@ const HOWTO = {
   completedtab: 'How to use: Check the invoice details and edit if needed. The bot sends these to Corrigo around 7 AM and 7 PM and moves them to Submitted.',
   senttocorrigo: 'How to use: Jobs already submitted to Corrigo. Tap Corrigo Receipt to see what was sent, Job Image Submitted to see the picture, or Proof It Was Submitted to see the CruChat.',
   paid: 'How to use: Jobs Corrigo has marked paid. Tap Corrigo Receipt to see what was sent, or View Paid Email to read the payment notice.',
-  addwo: 'How to use: Type a work order number and description, then tap Add to Inbox.',
+  addwo: 'How to use: Type a work order number and description, then tap Add to Accept or Decline.',
   settings: 'How to use: Name this phone or reset the app. You normally do not need anything here.'
 };
-const TAB_TITLES = {inbox:'Inbox',accepted:'Accepted',declined:'Declined',bidding:'Bidding',overdue:'⏰ Overdue',disputed:'⚠️ Disputed',resolved:'✅ Resolved',finalize:'📋 Finalize',completedtab:'✅ Completed',senttocorrigo:'📤 Submitted',paid:'Paid',addwo:'➕ Add WO',settings:'Settings'};
+const TAB_TITLES = {inbox:'Accept or Decline',accepted:'Add Work Description',declined:'Declined',bidding:'Bidding',overdue:'⏰ Overdue',disputed:'⚠️ Disputed',resolved:'✅ Resolved',finalize:'📋 Finalize',completedtab:'✅ Completed',senttocorrigo:'📤 Submitted',paid:'Paid',addwo:'➕ Add WO',settings:'Settings'};
 function sweepBoiler(){ document.querySelectorAll('.card p').forEach(p => { if (p.children.length) { p.childNodes.forEach(n => { if (n.nodeType === 3 && (BOILER_RE.test(n.nodeValue) || /Created:/.test(n.nodeValue))) { BOILER_RE.lastIndex = 0; n.nodeValue = stripBoiler(n.nodeValue); } BOILER_RE.lastIndex = 0; }); } else if (/Created:|If you believe you will go over/i.test(p.textContent)) { p.textContent = stripBoiler(p.textContent); } }); }
 function addHowTo(){
   try { sweepBoiler(); } catch(e){}
@@ -3960,8 +3960,8 @@ try { card = safeCardFn(card); disputedCard = safeCardFn(disputedCard); resolved
 let woSearchPick = '';
 let woSearchHidden = null;
 const WO_SEARCH_BUCKETS = [
-  ['Inbox', 'corrigo_inbox'],
-  ['Accepted', 'corrigo_accepted'],
+  ['Accept or Decline', 'corrigo_inbox'],
+  ['Add Work Description', 'corrigo_accepted'],
   ['Declined', 'corrigo_declined'],
   ['Bidding', 'corrigo_bidding'],
   ['Saved', 'corrigo_saved'],
@@ -3973,7 +3973,7 @@ const WO_SEARCH_BUCKETS = [
   ['Paid', 'corrigo_paid']
 ];
 const WO_SEARCH_STAGE = { inbox:0, bidding:0, saved:0, declined:1, accepted:1, completed:2, submitted:3, sent_to_corrigo:4, disputed:4, resolved:4, paid:5 };
-const WO_SEARCH_STATUS = { inbox:'Inbox', accepted:'Accepted', declined:'Declined', bidding:'Bidding', saved:'Saved', completed:'Finalize', submitted:'Completed', sent_to_corrigo:'Submitted', paid:'Paid', disputed:'Disputed', resolved:'Resolved' };
+const WO_SEARCH_STATUS = { inbox:'Accept or Decline', accepted:'Add Work Description', declined:'Declined', bidding:'Bidding', saved:'Saved', completed:'Finalize', submitted:'Completed', sent_to_corrigo:'Submitted', paid:'Paid', disputed:'Disputed', resolved:'Resolved' };
 const WO_SEARCH_SKIP = { addedBy:1, handledBy:1, status:1, corrigoStatus:1, number:1, corrigoWoNumber:1, emailHtml:1, emailContent:1, paidEmailContent:1, disputeEmailContent:1, appPayload:1, photos:1, photo:1, images:1, image:1, corrigoReceiptScreenshots:1, gmailMsgId:1, gmailThreadId:1, paidGmailMsgId:1, deviceId:1, id:1, fromOverride:1, workDescSaved:1, corrigoSubmitted:1, location:1, property:1, customer:1, requestedBy:1, serviceContact:1, ivrCode:1, priority:1, type:1, estimatedAmount:1, date:1, bidAmount:1, dateCreated:1, acceptBy:1, onSiteBy:1, completeBy:1, dateStarted:1, dateCompleted:1, checkedOut:1, dueDate:1, sentAt:1, invoiceNumber:1, invoiceDate:1, hours:1, rate:1, materialsCost:1, corrigoLabor:1, corrigoMaterial:1, invoiceTotal:1, invoiceAmount:1, corrigoTotal:1, paidAmount:1, paidDate:1, paidAt:1, repairCategory:1, repairCode:1, submittedBy:1, disputeReason:1, disputedAmount:1, description:1, emailJobDescription:1, emailSummary:1, emailExpandedWorkDescription:1, workDescription:1, comment:1, appWorkDescription:1, appComment:1, corrigoWorkDescription:1, prewrittenDescription:1, jobDescription:1, completedSummary:1, descriptionNote:1, sentAtNote:1, corrigoAccepted:1, corrigoAcceptedAt:1, acceptedAt:1, corrigoUrl:1, emailSubject:1, paidEmailSubject:1, disputeEmailSubject:1, cruChatScreenshotUrl:1, corrigoProofUrl:1 };
 
 function woSearchNorm(s){
