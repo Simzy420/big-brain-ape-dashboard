@@ -414,7 +414,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v82-202612070616'; // v82: rename Inbox and Accepted tabs and move Finalize and Submitted left
+const APP_VERSION = 'v82-202612070619'; // v82: rename Inbox and Accepted tabs and move Finalize and Submitted left
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
@@ -845,8 +845,8 @@ function render(){
   document.getElementById('declinedCount').textContent = declined.length;
   document.getElementById('biddingCount').textContent = bidding.length;
   const inboxHtml = inboxVisible.map(w => card(w,true,'inbox')).join('') + inboxExtras.map(item => card(item.w, item.canAct, item.tab || 'inbox', item)).join('');
-  document.getElementById('inbox').innerHTML = inboxHtml || '<div class="card">No jobs in inbox.</div>';
-  document.getElementById('accepted').innerHTML = accepted.map(w => card(w,false,'accepted')).join('') || '<div class="card">Nothing accepted yet.</div>';
+  document.getElementById('inbox').innerHTML = inboxHtml || '<div class="card">No jobs to Accept or Decline.</div>';
+  document.getElementById('accepted').innerHTML = accepted.map(w => card(w,false,'accepted')).join('') || '<div class="card">No jobs waiting for a work description.</div>';
   document.getElementById('declined').innerHTML = declined.map(w => card(w,false,'declined')).join('') || '<div class="card">Nothing declined.</div>';
   document.getElementById('bidding').innerHTML = bidding.map(w => card(w,false)).join('') || '<div class="card">No bids submitted.</div>';
   const saved = getData('corrigo_saved');
@@ -2634,7 +2634,7 @@ function addManualWo(){
   document.getElementById('manualWoLoc').value = '';
   render();
   show('inbox');
-  alert('Added to inbox!');
+  alert('Added to Accept or Decline!');
 }
 
 // Merge: phone's own entry first, overlay status/sentAt/corrigo* from work-orders.json, fill any missing fields
