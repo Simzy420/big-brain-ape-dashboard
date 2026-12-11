@@ -2,51 +2,28 @@
   "address": "0x37a8023762c69f7150d878733fd9f635f1070fc6",
   "network": "mainnet",
   "abstraction": "unifiedAccount",
-  "accountValue": 1152.88,
-  "withdrawable": 1027.86,
-  "totalUnrealizedPnl": -0.13,
-  "totalMarginUsed": 125.02,
-  "availableCash": 1027.86,
+  "accountValue": "1141.179006",
+  "withdrawable": "1027.861740",
   "positions": [
     {
       "token": "xyz:GOLD",
-      "side": "long",
-      "size": 0.1,
-      "entryPx": 3782.9,
-      "markPx": 3777.0,
-      "unrealizedPnl": -0.13,
-      "marginUsed": 125.02,
-      "leverage": { "type": "isolated", "value": 3 },
-      "pctOfAccount": 10.8
+      "size": "0.1",
+      "entryPx": "3782.9",
+      "unrealizedPnl": "-11.75",
+      "marginUsed": "113.317266",
+      "leverage": {
+        "type": "isolated",
+        "value": 3,
+        "rawUsd": "-253.222734"
+      }
     }
   ],
-  "pieValueSlices": [
-    { "label": "xyz:GOLD Long", "value": 377.7, "color": "#f0883e" },
-    { "label": "Cash (USDC)", "value": 1027.86, "color": "#00d9ff" }
-  ],
-  "pieMarginSlices": [
-    { "label": "xyz:GOLD Margin", "value": 125.02, "color": "#f0883e" },
-    { "label": "Available", "value": 1027.86, "color": "#1f1f35" }
-  ],
   "spotBalances": [
-    { "token": "USDC", "total": 1152.88, "hold": 125.02, "usdValue": 1152.88 }
-  ],
-  "macroData": {
-    "regime": "RISK-OFF / TRANSITION — POST-FOMC PEAK HAWKISHNESS",
-    "fedPolicy": "4.00-4.25% (HIKED 25bp Dec 9, unanimous 12-0). Dot plot: two more hikes in 2027, median 4.6%. Cuts begin 2028 (4.1%).",
-    "dxy": 104.70,
-    "gold": 3769,
-    "silver": 45.16,
-    "brent": 90.84,
-    "btc": 47300,
-    "stablecoins": 277.37,
-    "fearGreed": 3,
-    "sp500": "~7,200 (near 6-mo lows)",
-    "tenYearYield": "4.95%",
-    "realYield10Y": "2.80%",
-    "m2": "$23.53T (record high, +5.4% YTD)",
-    "forwardView": "Fed at peak hawkishness now (4.6% by mid-2027) → cuts begin 2028 → real yields fall → dollar weakens → gold rips. Gold recovered post-hawkish-FOMC = selling exhausted. Accumulate gold."
-  },
-  "generatedAt": "2026-12-10T13:36:00Z",
-  "timestamp": 1796823360
+    {
+      "token": "USDC",
+      "total": "1141.179006",
+      "hold": "113.317266",
+      "usdValue": "1141.179006"
+    }
+  ]
 }
