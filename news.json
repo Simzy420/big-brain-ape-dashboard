@@ -1,13 +1,629 @@
 {
-  "timestamp": "2026-12-12T02:00:24.581942+00:00",
+  "timestamp": "2026-12-12T04:01:00.692921+00:00",
   "sources": {
     "market": "ok",
     "crypto": "ok",
     "gold": "ok",
     "fed_economy": "ok"
   },
-  "total_headlines": 0,
+  "total_headlines": 50,
   "trending_tickers": [],
-  "headlines": [],
-  "by_category": {}
+  "headlines": [
+    {
+      "type": "Breaking News",
+      "time": "yesterday",
+      "headline": "Jensen Huang says Nvidia is adding export controls to prevent chip smuggling to China",
+      "url": "https://finance.yahoo.com/technology/article/nvidia-ceo-huang-lays-out-new-export-controls-in-opening-statement-to-house-intelligence-committee-185506989.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "geopolitics",
+        "tech"
+      ]
+    },
+    {
+      "type": "Breaking News",
+      "time": "yesterday",
+      "headline": "November inflation data showed prices fell thanks to oil's decrease, while the cost of core goods and services rose.",
+      "url": "https://finance.yahoo.com/economy/article/november-cpi-report-shows-mixed-inflation-picture-133512570.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "inflation",
+        "oil"
+      ]
+    },
+    {
+      "type": "Breaking News",
+      "time": "2 days ago",
+      "headline": "Federal Reserve raises interest rates by 25 basis points despite White House pressure to lower rates",
+      "url": "https://finance.yahoo.com/economy/live/fed-meeting-live-updates-fed-raises-rates-by-25-basis-points-for-the-second-time-this-year-190206747.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed",
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "5 hours ago",
+      "headline": "Consumers are paying more for tech this holiday season, thanks to AI",
+      "url": "https://finance.yahoo.com/technology/article/soaring-prices-of-smartphones-laptops-and-game-consoles-hit-holiday-shoppers-wallets-thanks-to-ai-203925209.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "6 hours ago",
+      "headline": "The Dow, S&P 500, and Nasdaq struggled to recoup losses from Thursday\u2019s sell-off",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-dow-sp-500-nasdaq-rise-as-falling-oil-prices-offset-ai-jitters-184710504.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "other"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "8 hours ago",
+      "headline": "United, American and Delta shares rose as crude hit a four month low",
+      "url": "https://finance.yahoo.com/markets/stocks/article/airline-stocks-surge-as-oil-prices-fall-to-lowest-point-since-august-183231062.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "oil"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "9 hours ago",
+      "headline": "A key procedural vote puts Washington on track to avert a midnight shutdown",
+      "url": "https://finance.yahoo.com/economy/policy/article/washington-is-on-track-to-avert-a-midnight-shutdown-as-the-senate-overcomes-a-key-procedural-hurdle-180707051.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "other"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "10 hours ago",
+      "headline": "Goolsbee says the Fed could pick up the pace of hikes if inflation worsens",
+      "url": "https://finance.yahoo.com/economy/policy/article/chicago-feds-goolsbee-warns-central-bank-may-need-to-hike-more-aggressively-if-inflation-worsens-165204921.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed",
+        "inflation"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "11 hours ago",
+      "headline": "Co-founder Tom Brown's planned gift to Trump Accounts would give kids 'a real financial stake'",
+      "url": "https://finance.yahoo.com/markets/article/anthropic-co-founder-will-donate-shares-to-trump-accounts-161808515.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "geopolitics",
+        "banks"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "12 hours ago",
+      "headline": "Oil just hit a four-month low, and the national average for gas is already down 49 cents in a month to $3.45",
+      "url": "https://finance.yahoo.com/markets/article/oil-prices-tank-5-to-lowest-level-since-august-153606999.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "oil"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "13 hours ago",
+      "headline": "US stocks edged higher as oil prices fell, offsetting AI and Fed jitters",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-11-dow-sp-500-nasdaq-091820304.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed",
+        "oil",
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "15 hours ago",
+      "headline": "The last three times the Fed hiked into a rough December, stocks fell for the month but were higher a year later",
+      "url": "https://finance.yahoo.com/markets/article/the-fed-just-hiked-into-stocks-worst-december-start-since-1980-chart-of-the-day-110000180.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "15 hours ago",
+      "headline": "Analysts at Anthropic's IPO banks weigh in Monday, with the stock trading well above its $83 IPO price",
+      "url": "https://finance.yahoo.com/technology/ai/articles/anthropic-set-wall-street-verdict-111518356.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "banks"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "yesterday",
+      "headline": "He says the Fed's hike drove Thursday's sell-off, calling its policy 'insane'",
+      "url": "https://finance.yahoo.com/economy/article/trump-blames-fed-for-steep-stock-market-sell-off-calls-fed-interest-rate-policy-insane-221259420.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "yesterday",
+      "headline": "Lower energy costs eased overall inflation, but grocery prices rose 0.6%",
+      "url": "https://finance.yahoo.com/economy/article/food-prices-climb-at-fastest-annual-pace-since-2023-driven-by-fruits-and-vegetables-203404988.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "inflation",
+        "oil"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "yesterday",
+      "headline": "The major indexes fell 3% as Fed and AI angst fueled a sell-off",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-cpi-report-weighs-on-dow-nasdaq-sinks-with-jensen-huangs-congressional-hearing-in-focus-161819073.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed",
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "yesterday",
+      "headline": "Falling energy prices drove November's improved CPI, a sign of the war's reach",
+      "url": "https://finance.yahoo.com/economy/article/the-cpi-report-just-showed-how-critical-the-iran-war-is-to-inflation-191558434.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "inflation",
+        "geopolitics",
+        "oil"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "yesterday",
+      "headline": "Mamdani\u2019s Delivery Protection Act is likely to pass despite months of Amazon lobbying",
+      "url": "https://finance.yahoo.com/markets/article/amazon-is-losing-the-fight-against-mamdani-backed-delivery-worker-bill-183825979.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "yesterday",
+      "headline": "Ahead of Huang's classified hearing, here's how Nvidia got here and the question that could matter most",
+      "url": "https://finance.yahoo.com/markets/article/jensen-huangs-house-intelligence-hearing-how-nvidia-got-here-and-the-security-clearance-question-lawmakers-may-ask-134708144.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "yesterday",
+      "headline": "The major indexes are down over 2% as a stock market sell-off deepens",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-cpi-report-weighs-on-dow-nasdaq-sinks-with-jensen-huangs-congressional-hearing-in-focus-161819073.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "other"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "yesterday",
+      "headline": "More than 300M Anthropic shares unlock next week. Here's what it means for the valuation.",
+      "url": "https://finance.yahoo.com/markets/stocks/article/303-million-anthropic-shares-are-about-to-hit-the-market-investors-should-be-nervous-131458583.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "other"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "yesterday",
+      "headline": "Markets opened lower amid fresh inflation data and an Nvidia hearing",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-thursday-december-10-dow-sp-500-nasdaq-cpi-report-jensen-huang-135446470.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "inflation",
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "yesterday",
+      "headline": "Nvidia's CEO faces lawmakers for a third time, but this hearing on China spy risks is classified",
+      "url": "https://finance.yahoo.com/markets/article/huangs-third-appearance-before-lawmakers-thursday-will-be-different-from-the-first-two-why-its-classified-125342612.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "geopolitics",
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "2 days ago",
+      "headline": "From 401(k) limits to a new charitable deduction, here's what changed for 2026 and what to do before the year ends",
+      "url": "https://finance.yahoo.com/personal-finance/taxes/article/irs-tax-changes-new-deductions-higher-limits-and-what-to-do-before-year-end-174036796.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "other"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "2 days ago",
+      "headline": "The filing discloses multiple securities lawsuits tied to CEO Jensen Huang",
+      "url": "https://finance.yahoo.com/technology/article/nvidia-files-delayed-10-q-revealing-multiple-securities-lawsuits-related-to-ceo-jensen-huang-and-megaspeed-215706620.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "2 days ago",
+      "headline": "Stocks trimmed losses after the Fed signaled more rate hikes in 2027",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-wednesday-december-9-dow-sp-500-nasdaq-fed-hikes-interest-rates-210421172.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "2 days ago",
+      "headline": "Google estimates 13 quantum computers could beat bitcoin's block clock in just 21 seconds",
+      "url": "https://finance.yahoo.com/technology/article/google-says-13-quantum-computers-could-break-a-bitcoin-key-in-21-seconds--the-trick-is-when-those-machines-will-exist-165904910.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "crypto",
+        "tech",
+        "earnings"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "2 days ago",
+      "headline": "A bill could bar cars from Chinese-owned automakers, no matter where they're built. The House could vote today.",
+      "url": "https://finance.yahoo.com/markets/article/congress-is-set-to-move-today-toward-banning-chinese-cars-until-at-least-2042-123735106.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "other"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "2 days ago",
+      "headline": "High mortgage rates pushed 2026 toward the worst year for sales in three decades. Prices are finally stalling, too.",
+      "url": "https://finance.yahoo.com/economy/article/the-whole-country-is-frustrated-november-home-sales-sink-tracking-toward-the-worst-year-since-1995-153013104.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "geopolitics"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "2 days ago",
+      "headline": "US stocks were little changed as investors awaited the Fed's final policy decision of 2026",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-wednesday-december-9-dow-sp-500-nasdaq-091741216.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed",
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "2 days ago",
+      "headline": "Big Tech's AI spending is nearing dot-com telecom levels, and that boom ended badly for investors",
+      "url": "https://finance.yahoo.com/markets/article/big-tech-ai-spending-on-track-to-top-1-trillion-rivaling-dot-com-telecom-boom-chart-of-the-day-110000293.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "3 days ago",
+      "headline": "His index-style stock holdings beat the S&P 500 in 2026. His crypto and DJT stakes didn't.",
+      "url": "https://finance.yahoo.com/markets/article/president-trumps-stocks-are-up-in-2026-but-crypto-and-truth-social-cost-him-3-billion-200051457.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "crypto",
+        "earnings"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "3 days ago",
+      "headline": "23/5 trading has its own rules. Here's how it works, which brokers offer it, and what the rollout has shown so far.",
+      "url": "https://finance.yahoo.com/markets/article/how-23-hour-stock-trading-works-and-what-wall-street-is-learning-from-the-rollout-182647809.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "other"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "3 days ago",
+      "headline": "The Dow, S&P 500, and Nasdaq rose as software stocks climbed, with the Fed meeting in focus",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-tuesday-dec-8-dow-sp-500-nasdaq-091431911.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed",
+        "geopolitics"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "3 days ago",
+      "headline": "Some Social Security recipients will be paid twice in Dec. Here's who, when, and what it means for Jan.",
+      "url": "https://finance.yahoo.com/personal-finance/banking/article/social-security-checks-see-payment-schedule-for-december-173024746.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "3 days ago",
+      "headline": "Trump administration reportedly plans to drop Canada from US-led military drills, as 50% tariffs on Canadian autos loom",
+      "url": "https://finance.yahoo.com/markets/article/trump-administration-moves-to-cut-military-ties-with-canada-as-50-auto-tariffs-loom-140658964.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "geopolitics"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "3 days ago",
+      "headline": "US intelligence is looking into whether Megaspeed was set up as a front by China's spy agency",
+      "url": "https://finance.yahoo.com/markets/stocks/article/us-intelligence-is-investigating-whether-megaspeed-is-a-chinese-government-front-162122237.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "geopolitics",
+        "crypto"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "3 days ago",
+      "headline": "The Dow, S&P 500, and Nasdaq are rising as chip stocks recover and a Fed meeting looms",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-tuesday-dec-8-dow-sp-500-nasdaq-091431911.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed",
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "3 days ago",
+      "headline": "Strategy is down more than $20 billion on bitcoin yet has about three years of cash.",
+      "url": "https://finance.yahoo.com/markets/crypto/article/strategy-is-more-than-20-billion-underwater-on-bitcoin-chart-of-the-day-110000013.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "crypto"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "3 days ago",
+      "headline": "A strategist says Anthropic shares may be running out of room after their sharp post-IPO rally",
+      "url": "https://finance.yahoo.com/markets/article/why-anthropic-stock-may-be-nearing-a-valuation-ceiling-after-post-ipo-rally-strategist-124326237.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "other"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "4 days ago",
+      "headline": "Tesla's stock suffered its biggest one-day wipeout as SpaceX merger talks fell apart.",
+      "url": "https://finance.yahoo.com/markets/article/tesla-stock-sees-record-176b-wipeout-as-spacex-merger-talks-collapse-213853748.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "4 days ago",
+      "headline": "Nvidia stock fell more than 5% on Monday as scrutiny of the AI chip giant continued to pile up.",
+      "url": "https://finance.yahoo.com/technology/article/nvidias-secret-agreement-shareholder-lawsuit-send-stock-lower-211322549.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "4 days ago",
+      "headline": "The Dow, S&P 500, and Nasdaq fell as Nvidia led chip stocks lower, Tesla sank",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-nasdaq-sp-500-and-dow-slide-as-chip-stocks-fall-bitcoin-stabilizes-163018137.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "4 days ago",
+      "headline": "Starting Jan. 1, cash gifts to approved K-12 scholarship groups can earn a federal credit. Here's who qualifies",
+      "url": "https://finance.yahoo.com/personal-finance/taxes/article/irs-outlines-details-on-new-federal-scholarship-tax-credit-worth-up-to-1700-200948412.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "fed",
+        "liquidity"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "4 days ago",
+      "headline": "Firms racing to fix AI-exposed systems are moving 10x faster with tired staff, Dimon says. Expect more mistakes.",
+      "url": "https://finance.yahoo.com/markets/article/jamie-dimon-warns-of-10-times-more-errors-as-companies-race-to-counter-ai-threats-144635699.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "4 days ago",
+      "headline": "Directors are accused of bowing to Trump's pressure to reinstate Jensen Huang before their own probe was done",
+      "url": "https://finance.yahoo.com/technology/articles/nvidia-board-sued-investor-rehiring-165322800.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "geopolitics"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "4 days ago",
+      "headline": "AI's ability to expose encryption flaws raises questions about security. What to know about protecting your money.",
+      "url": "https://finance.yahoo.com/personal-finance/banking/article/ai-exposed-encryption-flaws-is-your-bank-account-still-safe-161344340.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "tech"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "4 days ago",
+      "headline": "A quarter-point hike looks set for Wednesday, but officials are split on whether more will follow",
+      "url": "https://finance.yahoo.com/economy/article/the-fed-is-set-to-raise-rates-this-week-its-next-move-is-less-clear-120000855.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "crypto"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "4 days ago",
+      "headline": "Accenture terminates Americas CEO over his undisclosed relationship with an employee, Financial Times reports",
+      "url": "https://finance.yahoo.com/markets/stocks/article/accenture-terminates-americas-ceo-over-employee-relationship-150603688.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "banks"
+      ]
+    },
+    {
+      "type": "News",
+      "time": "4 days ago",
+      "headline": "Stocks slipped ahead of a busy week as chip stocks fell and bitcoin stabilized",
+      "url": "https://finance.yahoo.com/markets/live/stock-market-today-monday-december-7-dow-sp-500-nasdaq-bitcoin-135138286.html?.tsrc=fin-notif",
+      "source": "market",
+      "categories": [
+        "crypto",
+        "tech"
+      ]
+    }
+  ],
+  "by_category": {
+    "geopolitics": [
+      "Jensen Huang says Nvidia is adding export controls to prevent chip smuggling to China",
+      "Co-founder Tom Brown's planned gift to Trump Accounts would give kids 'a real financial stake'",
+      "Falling energy prices drove November's improved CPI, a sign of the war's reach",
+      "Nvidia's CEO faces lawmakers for a third time, but this hearing on China spy risks is classified",
+      "High mortgage rates pushed 2026 toward the worst year for sales in three decades. Prices are finally stalling, too.",
+      "The Dow, S&P 500, and Nasdaq rose as software stocks climbed, with the Fed meeting in focus",
+      "Trump administration reportedly plans to drop Canada from US-led military drills, as 50% tariffs on Canadian autos loom",
+      "US intelligence is looking into whether Megaspeed was set up as a front by China's spy agency",
+      "Directors are accused of bowing to Trump's pressure to reinstate Jensen Huang before their own probe was done"
+    ],
+    "tech": [
+      "Jensen Huang says Nvidia is adding export controls to prevent chip smuggling to China",
+      "Federal Reserve raises interest rates by 25 basis points despite White House pressure to lower rates",
+      "Consumers are paying more for tech this holiday season, thanks to AI",
+      "US stocks edged higher as oil prices fell, offsetting AI and Fed jitters",
+      "The major indexes fell 3% as Fed and AI angst fueled a sell-off",
+      "Mamdani\u2019s Delivery Protection Act is likely to pass despite months of Amazon lobbying",
+      "Ahead of Huang's classified hearing, here's how Nvidia got here and the question that could matter most",
+      "Markets opened lower amid fresh inflation data and an Nvidia hearing",
+      "Nvidia's CEO faces lawmakers for a third time, but this hearing on China spy risks is classified",
+      "The filing discloses multiple securities lawsuits tied to CEO Jensen Huang",
+      "Google estimates 13 quantum computers could beat bitcoin's block clock in just 21 seconds",
+      "US stocks were little changed as investors awaited the Fed's final policy decision of 2026",
+      "Big Tech's AI spending is nearing dot-com telecom levels, and that boom ended badly for investors",
+      "Some Social Security recipients will be paid twice in Dec. Here's who, when, and what it means for Jan.",
+      "The Dow, S&P 500, and Nasdaq are rising as chip stocks recover and a Fed meeting looms",
+      "Tesla's stock suffered its biggest one-day wipeout as SpaceX merger talks fell apart.",
+      "Nvidia stock fell more than 5% on Monday as scrutiny of the AI chip giant continued to pile up.",
+      "The Dow, S&P 500, and Nasdaq fell as Nvidia led chip stocks lower, Tesla sank",
+      "Firms racing to fix AI-exposed systems are moving 10x faster with tired staff, Dimon says. Expect more mistakes.",
+      "AI's ability to expose encryption flaws raises questions about security. What to know about protecting your money.",
+      "Stocks slipped ahead of a busy week as chip stocks fell and bitcoin stabilized"
+    ],
+    "inflation": [
+      "November inflation data showed prices fell thanks to oil's decrease, while the cost of core goods and services rose.",
+      "Goolsbee says the Fed could pick up the pace of hikes if inflation worsens",
+      "Lower energy costs eased overall inflation, but grocery prices rose 0.6%",
+      "Falling energy prices drove November's improved CPI, a sign of the war's reach",
+      "Markets opened lower amid fresh inflation data and an Nvidia hearing"
+    ],
+    "oil": [
+      "November inflation data showed prices fell thanks to oil's decrease, while the cost of core goods and services rose.",
+      "United, American and Delta shares rose as crude hit a four month low",
+      "Oil just hit a four-month low, and the national average for gas is already down 49 cents in a month to $3.45",
+      "US stocks edged higher as oil prices fell, offsetting AI and Fed jitters",
+      "Lower energy costs eased overall inflation, but grocery prices rose 0.6%",
+      "Falling energy prices drove November's improved CPI, a sign of the war's reach"
+    ],
+    "fed": [
+      "Federal Reserve raises interest rates by 25 basis points despite White House pressure to lower rates",
+      "Goolsbee says the Fed could pick up the pace of hikes if inflation worsens",
+      "US stocks edged higher as oil prices fell, offsetting AI and Fed jitters",
+      "The last three times the Fed hiked into a rough December, stocks fell for the month but were higher a year later",
+      "He says the Fed's hike drove Thursday's sell-off, calling its policy 'insane'",
+      "The major indexes fell 3% as Fed and AI angst fueled a sell-off",
+      "Stocks trimmed losses after the Fed signaled more rate hikes in 2027",
+      "US stocks were little changed as investors awaited the Fed's final policy decision of 2026",
+      "The Dow, S&P 500, and Nasdaq rose as software stocks climbed, with the Fed meeting in focus",
+      "The Dow, S&P 500, and Nasdaq are rising as chip stocks recover and a Fed meeting looms",
+      "Starting Jan. 1, cash gifts to approved K-12 scholarship groups can earn a federal credit. Here's who qualifies"
+    ],
+    "other": [
+      "The Dow, S&P 500, and Nasdaq struggled to recoup losses from Thursday\u2019s sell-off",
+      "A key procedural vote puts Washington on track to avert a midnight shutdown",
+      "The major indexes are down over 2% as a stock market sell-off deepens",
+      "More than 300M Anthropic shares unlock next week. Here's what it means for the valuation.",
+      "From 401(k) limits to a new charitable deduction, here's what changed for 2026 and what to do before the year ends",
+      "A bill could bar cars from Chinese-owned automakers, no matter where they're built. The House could vote today.",
+      "23/5 trading has its own rules. Here's how it works, which brokers offer it, and what the rollout has shown so far.",
+      "A strategist says Anthropic shares may be running out of room after their sharp post-IPO rally"
+    ],
+    "banks": [
+      "Co-founder Tom Brown's planned gift to Trump Accounts would give kids 'a real financial stake'",
+      "Analysts at Anthropic's IPO banks weigh in Monday, with the stock trading well above its $83 IPO price",
+      "Accenture terminates Americas CEO over his undisclosed relationship with an employee, Financial Times reports"
+    ],
+    "crypto": [
+      "Google estimates 13 quantum computers could beat bitcoin's block clock in just 21 seconds",
+      "His index-style stock holdings beat the S&P 500 in 2026. His crypto and DJT stakes didn't.",
+      "US intelligence is looking into whether Megaspeed was set up as a front by China's spy agency",
+      "Strategy is down more than $20 billion on bitcoin yet has about three years of cash.",
+      "A quarter-point hike looks set for Wednesday, but officials are split on whether more will follow",
+      "Stocks slipped ahead of a busy week as chip stocks fell and bitcoin stabilized"
+    ],
+    "earnings": [
+      "Google estimates 13 quantum computers could beat bitcoin's block clock in just 21 seconds",
+      "His index-style stock holdings beat the S&P 500 in 2026. His crypto and DJT stakes didn't."
+    ],
+    "liquidity": [
+      "Starting Jan. 1, cash gifts to approved K-12 scholarship groups can earn a federal credit. Here's who qualifies"
+    ]
+  }
 }
