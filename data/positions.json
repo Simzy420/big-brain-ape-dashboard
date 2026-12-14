@@ -1,48 +1,38 @@
 {
-  "timestamp": 1795613687,
-  "generatedAt": "2026-11-25 13:38 UTC",
-  "accountValue": 1128.25,
-  "withdrawable": 905.20,
-  "portfolioValue": 1128.25,
-  "totalUnrealizedPnl": -12.10,
-  "totalMarginUsed": 223.04,
-  "availableCash": 905.20,
-  "positions": [
-    {
-      "symbol": "GOLD",
-      "rawToken": "xyz:GOLD",
-      "side": "LONG",
-      "size": 0.20,
-      "entryPrice": 3559.20,
-      "currentPrice": 3531.45,
-      "unrealizedPnl": -12.10,
-      "pnlPercent": -1.7,
-      "marginUsed": 223.04,
-      "leverage": 3,
-      "marginType": "isolated",
-      "positionValue": 706.29,
-      "stopLoss": 3400,
-      "tvSymbol": "TVC:GOLD"
-    }
-  ],
+  "address": "0x37a8023762c69f7150d78733fd9f635f1070fc6",
+  "network": "mainnet",
+  "abstraction": "unifiedAccount",
+  "accountValue": 1147.51,
+  "withdrawable": 1147.51,
+  "totalUnrealizedPnl": 0,
+  "totalMarginUsed": 0,
+  "availableCash": 1147.51,
+  "positions": [],
   "pieValueSlices": [
-    {
-      "label": "GOLD",
-      "value": 706.29
-    },
-    {
-      "label": "Cash",
-      "value": 905.20
-    }
+    { "label": "Cash (USDC)", "value": 1147.51, "color": "#00d9ff" }
   ],
   "pieMarginSlices": [
-    {
-      "label": "GOLD",
-      "value": 223.04
-    },
-    {
-      "label": "Available",
-      "value": 905.20
-    }
-  ]
+    { "label": "Available", "value": 1147.51, "color": "#1f1f35" }
+  ],
+  "spotBalances": [
+    { "token": "USDC", "total": 1147.51, "hold": 0, "usdValue": 1147.51 }
+  ],
+  "macroData": {
+    "regime": "RISK-OFF",
+    "fedPolicy": "4.00-4.25% (HIKED 25bp Dec 9, unanimous). Dot plot: two more hikes in 2027, median 4.6%. 8 members want 3 hikes. Cuts begin 2028 (4.1%).",
+    "dxy": 105.77,
+    "gold": 3712,
+    "silver": 43.31,
+    "brent": 85.34,
+    "btc": 47230,
+    "stablecoins": 278.92,
+    "fearGreed": 6,
+    "sp500": "~7,255 (correction territory, -11.6% from Oct highs)",
+    "tenYearYield": "4.90%",
+    "realYield10Y": "1.20%",
+    "m2": "$103T global, +0.93% 3M",
+    "forwardView": "INTACT but ACCELERATING downside. Fed overtightens → growth cracks (NFP -6K, CPI -0.1% MoM, Brent crashing to $85) → forced pivot Q2-Q3 2027 → dollar rolls → gold rips $4,500+. Brent crash is NEW leading signal — demand destruction confirms overtightening. December CPI (mid-Jan) is next catalyst. Second negative MoM print would break Fed's hike narrative. Cash until catalyst."
+  },
+  "generatedAt": "2026-12-14T13:35:00Z",
+  "timestamp": 1797257700
 }
