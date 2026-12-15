@@ -262,7 +262,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </style>
 </head>
 <body>
-<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v82-202612070619</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
+<header><button type="button" id="appVersion" class="ver-tag" onclick="forceReload()" aria-label="Reload work orders and sync">v86-202612151420</button><div id="brandLockup"><img id="brandLogo" src="assets/church-work-orders-logo-v76.jpg?v=76" alt="Church Work Orders" width="1024" height="1024"><button type="button" id="syncLight" aria-label="Not synced"><span id="syncLightTip" role="tooltip">Not synced</span></button></div></header>
 <div id="woToolbar"><div id="woSearchBar"><input id="woSearchInput" type="text" inputmode="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Search work order number" placeholder="Search work order number"><button id="woSearchClear" type="button" aria-label="Clear search">✕</button></div></div>
 <div id="woSearchPanel" style="display:none"></div>
 <p id="notifyTapBanner" class="card wrap" style="display:none;font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px">New Work Order Just Came In. Click Accept or Decline ASAP</p>
@@ -422,7 +422,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v85-202612151400'; // v85: open bid jobs sit on the Bidding tab with Enter Quote Amount
+const APP_VERSION = 'v86-202612151420'; // v86: deep link switches to the job's tab only once, so other tabs stay put
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
@@ -4144,6 +4144,7 @@ function quoteLinkOpen(){
   const hit = getData('corrigo_bidding').find(w => w && normStrict(w.number) === k);
   if (!hit) return;
   window.__quoteLinkOpened = true;
+  window.__woPushTabShown = true;
   try { show('bidding'); } catch (e) {}
   const again = woPushFind(woPushNorm(want));
   if (again && again.tab === 'bidding') { try { woPushStartPin(again.card); } catch (e) {} }
@@ -4156,11 +4157,17 @@ function woPushFocus() {
   var want = woPushNorm(num);
   var hit = woPushFind(want);
   if (!hit) return;
-  window.__woPushFocusBusy = true;
-  try { show(hit.tab); } catch (e) {}
-  window.__woPushFocusBusy = false;
-  hit = woPushFind(want);
-  if (!hit) return;
+  // v86: switch to the job's tab only once. Doing it on every render snapped every tab back to the linked job.
+  if (!window.__woPushTabShown) {
+    window.__woPushTabShown = true;
+    window.__woPushFocusBusy = true;
+    try { show(hit.tab); } catch (e) {}
+    window.__woPushFocusBusy = false;
+    hit = woPushFind(want);
+    if (!hit) return;
+  }
+  var panel = document.getElementById(hit.tab);
+  if (!panel || panel.style.display === 'none') return; // user moved to another tab: leave it alone
   woPushStartPin(hit.card);
 }
 try { card = safeCardFn(card); disputedCard = safeCardFn(disputedCard); resolvedCard = safeCardFn(resolvedCard); sentCard = safeCardFn(sentCard); paidCard = safeCardFn(paidCard); } catch (e) {}
