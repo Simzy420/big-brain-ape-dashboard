@@ -422,7 +422,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v84-202612151330'; // v84: quote box has Labor $ and Material $ with a live Total
+const APP_VERSION = 'v85-202612151400'; // v85: open bid jobs sit on the Bidding tab with Enter Quote Amount
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
@@ -487,7 +487,13 @@ function nowTime(){ return new Date().toLocaleTimeString([], {hour:'numeric', mi
     if (v && v !== APP_VERSION && sessionStorage.getItem('corrigo_reloaded_for') !== v) {
       sessionStorage.setItem('corrigo_reloaded_for', v);
       var extra = '';
-      try { if (new URLSearchParams(location.search).get('notice') === 'test') extra = '&notice=test'; } catch (e2) {}
+      try {
+        const q0 = new URLSearchParams(location.search);
+        if (q0.get('notice') === 'test') extra = '&notice=test';
+        // Keep a deep-linked work order (and quote=1) across the cache-busting reload.
+        if (q0.get('wo')) extra += '&wo=' + encodeURIComponent(q0.get('wo'));
+        if (q0.get('quote')) extra += '&quote=' + encodeURIComponent(q0.get('quote'));
+      } catch (e2) {}
       location.replace(location.pathname + '?v=' + encodeURIComponent(v) + '-' + Date.now() + extra);
     }
   } catch(e) {}
@@ -820,6 +826,7 @@ function show(name){
 function render(){
   try { applyLocalDecisions(); } catch (e) { console.error(e); }
   try { applyInboxHolds(); } catch (e) { console.error(e); }
+  try { placeOpenBidJobs(); } catch (e) { console.error(e); }
   try { reconcileInboxWithServer(); } catch (e) { console.error(e); }
   try { purgeSentDeleted(); purgeCompletedDeleted(); purgePaidDeleted(); } catch (e) { console.error(e); }
   try { repairPrestonRoofWorkDesc(); } catch (e) { console.error(e); }
@@ -845,6 +852,8 @@ function render(){
     const id = String(item.w.number || item.w.id || '');
     if (!id || seenInbox[id]) return;
     if (item.tab === 'accepted' || item.tab === 'inbox' || item.tab === 'bidding') return;
+    // v85: bidding-tab jobs (almost-due copies carry tab '') stay on Bidding, not copied into Accept or Decline.
+    if (getData('corrigo_bidding').some(x => String(x.number || x.id || '') === id)) return;
     seenInbox[id] = true;
     inboxExtras.push(item);
   });
@@ -1026,7 +1035,7 @@ function estWithHandled(w, estHtml){
 }
 function card(w, canAct, tab, dueInfo){
   // Bid jobs: bidding-tab cards are rendered without a tab, so detect them by which bucket holds the id.
-  const isBiddingCard = !tab && String(w.status || '') === 'bidding' && getData('corrigo_bidding').some(x => x && x.id === w.id);
+  const isBiddingCard = !tab && getData('corrigo_bidding').some(x => x && x.id === w.id);
   const bidAmtNum = parseFloat(w.bidAmount);
   const hasBidAmt = !isNaN(bidAmtNum) && bidAmtNum > 0;
   const bidLaborNum = parseFloat(w.bidLabor), bidMaterialNum = parseFloat(w.bidMaterial);
@@ -1034,10 +1043,10 @@ function card(w, canAct, tab, dueInfo){
   if (bidLaborNum > 0) bidParts.push('Labor $' + bidLaborNum.toFixed(2));
   if (bidMaterialNum > 0) bidParts.push('Material $' + bidMaterialNum.toFixed(2));
   const bidPartsHtml = bidParts.length ? `<div class="bid-quote-parts">(${bidParts.join(', ')})</div>` : '';
-  const needsQuote = w.bidJob === true && !hasBidAmt && !isBiddingCard;
+  const needsQuote = w.bidJob === true && !hasBidAmt;
   const bidTopHtml = needsQuote
     ? `<div class="bid-job-banner">🔨 BID JOB — The customer wants a quote before any work</div><div class="btn-row"><button class="big" onclick="openBidModal('${w.id}')" style="margin:0 0 12px;background:#ff9500;color:#111;">💲 Enter Quote Amount</button></div>`
-    : (isBiddingCard ? `${hasBidAmt ? `<div class="bid-quote">Quote: $${bidAmtNum.toFixed(2)}${bidPartsHtml}</div>` : ''}<div class="btn-row"><button class="big" onclick="openBidModal('${w.id}')" style="margin:0 0 12px;background:#ff9500;color:#111;">${hasBidAmt ? '✏️ Change Quote' : '💲 Enter Quote Amount'}</button></div>` : '');
+    : (isBiddingCard && hasBidAmt ? `<div class="bid-quote">Quote: $${bidAmtNum.toFixed(2)}${bidPartsHtml}</div><div class="btn-row"><button class="big" onclick="openBidModal('${w.id}')" style="margin:0 0 12px;background:#ff9500;color:#111;">✏️ Change Quote</button></div>` : '');
   const nteVal = (parseFloat(w.bidAmount) > 500) ? parseFloat(w.bidAmount) : (w.estimatedAmount ? parseFloat(w.estimatedAmount) : ((tab==='inbox'||tab==='accepted') ? 500 : 0));
   const estDisplay = nteVal ? (tab ? 'NTE ' : '') + '$' + nteVal.toFixed(2) : '';
   const estHtml = estWithHandled(w, estDisplay ? `<div class="wo-est">${estDisplay}</div>` : '');
@@ -1874,10 +1883,20 @@ function submitBid(){
   const amount = String(total);
   let inbox = getData('corrigo_inbox');
   const idx = inbox.findIndex(w => w.id===id);
+  let bidNum = '';
+  if (idx<0) {
+    ['corrigo_bidding','corrigo_accepted','corrigo_saved','corrigo_declined','corrigo_inbox'].some(t => {
+      const hit = getData(t).find(w => w && w.id===id);
+      if (hit) { bidNum = normStrict(hit.number); return true; }
+      return false;
+    });
+    try { placeOpenBidJobs(); } catch (e) { console.error(e); }
+  }
   if (idx<0) {
     // Already on the Bidding tab: update the quote in place.
     const biddingArr = getData('corrigo_bidding');
-    const bIdx = biddingArr.findIndex(w => w.id===id);
+    let bIdx = biddingArr.findIndex(w => w.id===id);
+    if (bIdx<0 && bidNum) bIdx = biddingArr.findIndex(w => normStrict(w && w.number) === bidNum);
     if (bIdx<0) return;
     biddingArr[bIdx].bidAmount = parseFloat(amount);
     biddingArr[bIdx].bidLabor = labor;
@@ -1972,7 +1991,7 @@ function rawLocalActions(){
   const actions = [];
   getData('corrigo_accepted').filter(w => !w.fromOverride).forEach(w => actions.push({number:w.number, action:'accept', location:w.location||'', description:w.description||''}));
   getData('corrigo_declined').filter(w => !w.fromOverride).forEach(w => actions.push({number:w.number, action:'decline', location:w.location||'', description:w.description||''}));
-  getData('corrigo_bidding').forEach(w => actions.push({number:w.number, action:'bid', bidAmount:w.bidAmount||0, location:w.location||'', description:w.description||''}));
+  getData('corrigo_bidding').filter(w => !(w && w.bidJob === true && !(parseFloat(w.bidAmount) > 0))).forEach(w => actions.push({number:w.number, action:'bid', bidAmount:w.bidAmount||0, location:w.location||'', description:w.description||''}));
   getData('corrigo_completed').forEach(w => actions.push(buildWoExport(w, 'completed')));
   getData('corrigo_submitted').forEach(w => actions.push(buildWoExport(w, 'submitted')));
   getData('corrigo_disputed').concat(getData('corrigo_resolved')).forEach(w => {
@@ -3257,9 +3276,19 @@ function collapseSamePlaceTwins(){
 function laterStageHas(num){
   return ['corrigo_completed','corrigo_submitted','corrigo_sent_to_corrigo','corrigo_resolved','corrigo_disputed','corrigo_paid'].some(t => getData(t).some(x => String(x.number) === String(num)));
 }
+function isOpenBidJob(w){
+  // v85: an open bid job belongs on Bidding, so Corrigo Accepted/Declined placement must not pull it away.
+  try {
+    if (!w) return false;
+    const k = normStrict(w.number);
+    const isBid = w.bidJob === true || bidJobNumbers().has(k);
+    return isBid && !bidJobFinished(k);
+  } catch (e) { return false; }
+}
 function placeCorrigoAccepted(w){
   const num = String(w.number);
   if (laterStageHas(num)) return;
+  if (isOpenBidJob(w)) { placeBidJobInBidding(w); return; }
   ['corrigo_declined','corrigo_bidding','corrigo_saved'].forEach(t => {
     const a = getData(t), k = a.filter(x => String(x.number) !== num);
     if (k.length !== a.length) saveData(t, k);
@@ -3273,6 +3302,7 @@ function placeCorrigoAccepted(w){
 function placeCorrigoDeclined(w){
   const num = String(w.number);
   if (laterStageHas(num)) return;
+  if (isOpenBidJob(w)) { placeBidJobInBidding(w); return; }
   ['corrigo_accepted','corrigo_bidding','corrigo_saved'].forEach(t => {
     const a = getData(t), k = a.filter(x => String(x.number) !== num);
     if (k.length !== a.length) saveData(t, k);
@@ -3324,6 +3354,70 @@ function applyServerBidFields(jobs){
       });
     });
     if (changed) saveData(tab, arr);
+  });
+}
+// v85: bid jobs (bidJob true) that aren't finished yet live on the Bidding tab, even after being accepted in Corrigo.
+// Moves the phone's copy out of Inbox/Accepted/Declined/Saved into Bidding. Local only: sends no accept/decline/bid ping.
+const BID_JOB_SOURCE_TABS = ['corrigo_inbox','corrigo_accepted','corrigo_declined','corrigo_saved'];
+const BID_JOB_DONE_TABS = ['corrigo_completed','corrigo_submitted','corrigo_sent_to_corrigo','corrigo_resolved','corrigo_disputed','corrigo_paid'];
+const BID_JOB_DONE_STATUS = { completed:1, submitted:1, sent_to_corrigo:1, paid:1, resolved:1, disputed:1 };
+function bidJobNumbers(){
+  const nums = new Set();
+  const add = w => { if (w && w.bidJob === true && w.number != null) nums.add(normStrict(w.number)); };
+  (Array.isArray(LAST_SERVER_JOBS_ALL) ? LAST_SERVER_JOBS_ALL : []).forEach(add);
+  (Array.isArray(LAST_SERVER_JOBS) ? LAST_SERVER_JOBS : []).forEach(add);
+  BID_JOB_SOURCE_TABS.concat(['corrigo_bidding']).forEach(t => getData(t).forEach(add));
+  return nums;
+}
+function bidJobFinished(k){
+  if (BID_JOB_DONE_TABS.some(t => getData(t).some(x => normStrict(x && x.number) === k))) return true;
+  const srv = (Array.isArray(LAST_SERVER_JOBS_ALL) ? LAST_SERVER_JOBS_ALL : []).filter(w => w && normStrict(w.number) === k);
+  return srv.some(w => BID_JOB_DONE_STATUS[String(w.status || '').toLowerCase()] || isPaidNotice(w));
+}
+// Put a server bid job straight onto Bidding (used when Corrigo says Accepted/Declined).
+function placeBidJobInBidding(w){
+  const k = normStrict(w && w.number);
+  if (!k) return;
+  const bidding = getData('corrigo_bidding');
+  if (bidding.some(x => normStrict(x && x.number) === k)) return;
+  bidding.unshift(Object.assign({}, w, { status: 'bidding', bidJob: true }));
+  saveData('corrigo_bidding', bidding);
+}
+function placeOpenBidJobs(){
+  const nums = bidJobNumbers();
+  if (!nums.size) return;
+  nums.forEach(k => {
+    if (bidJobFinished(k)) return;
+    let found = null;
+    BID_JOB_SOURCE_TABS.forEach(t => {
+      const arr = getData(t);
+      const keep = [];
+      arr.forEach(w => {
+        if (normStrict(w && w.number) === k) found = found ? mergeWoCopies([found, w]) : Object.assign({}, w);
+        else keep.push(w);
+      });
+      if (keep.length !== arr.length) saveData(t, keep);
+    });
+    let bidding = getData('corrigo_bidding');
+    const idx = bidding.findIndex(w => normStrict(w && w.number) === k);
+    if (idx >= 0) {
+      if (found) {
+        // Keep the phone's bidding copy (it may hold the saved quote); fill blanks from the other copy.
+        const merged = mergeWoCopies([bidding[idx], found]);
+        merged.status = 'bidding';
+        bidding[idx] = merged;
+        saveData('corrigo_bidding', bidding);
+      } else if (bidding[idx].status !== 'bidding') {
+        bidding[idx].status = 'bidding';
+        saveData('corrigo_bidding', bidding);
+      }
+      return;
+    }
+    if (!found) return;
+    found.status = 'bidding';
+    found.bidJob = true;
+    bidding.unshift(found);
+    saveData('corrigo_bidding', bidding);
   });
 }
 async function loadJobs(){
@@ -4040,6 +4134,21 @@ function woPushStartPin(el) {
     window.__woPushPinCleanup = null;
   };
 }
+// v85: ?wo=<number>&quote=1 opens the Labor/Material quote box for that job once, after it is on the Bidding tab.
+function quoteLinkOpen(){
+  if (window.__quoteLinkOpened) return;
+  let want = '', quote = '';
+  try { const q = new URLSearchParams(location.search); want = q.get('wo') || ''; quote = q.get('quote') || ''; } catch (e) { return; }
+  if (!want || quote !== '1') return;
+  const k = normStrict(want);
+  const hit = getData('corrigo_bidding').find(w => w && normStrict(w.number) === k);
+  if (!hit) return;
+  window.__quoteLinkOpened = true;
+  try { show('bidding'); } catch (e) {}
+  const again = woPushFind(woPushNorm(want));
+  if (again && again.tab === 'bidding') { try { woPushStartPin(again.card); } catch (e) {} }
+  openBidModal(hit.id);
+}
 function woPushFocus() {
   if (window.__woPushFocusBusy || window.__woPushUserScrolled) return;
   var num = woPushWanted();
@@ -4068,6 +4177,7 @@ try { card = safeCardFn(card); disputedCard = safeCardFn(disputedCard); resolved
       var result = prevRender.apply(this, arguments);
       try { applyAlmostDueLink(); } catch (e) {}
       try { woPushFocus(); } catch (e) {}
+      try { quoteLinkOpen(); } catch (e) {}
       return result;
     };
   }
