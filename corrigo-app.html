@@ -185,6 +185,7 @@ button.big { width:100%; border:0; border-radius:12px; padding:16px; font-size:2
 .front-note { margin: 12px 0 4px; }
 .bid-job-banner { background:#ff9500; color:#111; font-weight:800; font-size:18px; line-height:1.3; padding:12px; border-radius:12px; margin:0 0 10px; text-align:center; }
 .bid-quote { background:rgba(255,149,0,0.18); border:2px solid #ff9500; color:#ffb84d; font-weight:800; font-size:24px; padding:10px 12px; border-radius:12px; margin:0 0 10px; text-align:center; }
+.bid-quote-parts { font-size:17px; font-weight:700; margin-top:4px; }
 .front-note-label { font-size: 17px; font-weight: 800; color: #ffcc00; margin: 0 0 8px; line-height: 1.3; }
 .front-note img { display:block; width:100%; height:auto; border-radius:12px; cursor:pointer; background:#111; }
 .line-item .field { margin-bottom: 10px; }
@@ -380,8 +381,13 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 <div id="bidModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.7); z-index:999; align-items:center; justify-content:center;">
   <div class="card" style="max-width:400px; margin:auto;">
     <h2 style="margin:0 0 12px 0;">🔨 Enter Bid Amount</h2>
-    <p class="muted">How much will you quote for this job?</p>
-    <input id="bidAmount" type="number" placeholder="0.00" step="0.01" inputmode="decimal">
+    <p class="muted">How much will you quote for this job? Fill in Labor, Material, or both.</p>
+    <label for="bidLabor" style="display:block;font-weight:800;font-size:18px;margin:8px 0 4px;">Labor $</label>
+    <input id="bidLabor" type="number" placeholder="0.00" step="0.01" min="0" inputmode="decimal" oninput="updateBidTotal()">
+    <label for="bidMaterial" style="display:block;font-weight:800;font-size:18px;margin:10px 0 4px;">Material $</label>
+    <input id="bidMaterial" type="number" placeholder="0.00" step="0.01" min="0" inputmode="decimal" oninput="updateBidTotal()">
+    <div id="bidTotal" class="bid-quote" style="margin-top:12px;">Total $0.00</div>
+    <input id="bidAmount" type="hidden">
     <input id="bidWoId" type="hidden">
     <button class="big accept" onclick="submitBid()">✅ Submit Bid</button>
     <button class="big decline" onclick="closeBidModal()" style="margin-top:8px;">Cancel</button>
@@ -416,7 +422,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v83-202612151315'; // v83: bid job banner, quote entry, change quote, bid ping to bot
+const APP_VERSION = 'v84-202612151330'; // v84: quote box has Labor $ and Material $ with a live Total
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
@@ -1023,10 +1029,15 @@ function card(w, canAct, tab, dueInfo){
   const isBiddingCard = !tab && String(w.status || '') === 'bidding' && getData('corrigo_bidding').some(x => x && x.id === w.id);
   const bidAmtNum = parseFloat(w.bidAmount);
   const hasBidAmt = !isNaN(bidAmtNum) && bidAmtNum > 0;
+  const bidLaborNum = parseFloat(w.bidLabor), bidMaterialNum = parseFloat(w.bidMaterial);
+  const bidParts = [];
+  if (bidLaborNum > 0) bidParts.push('Labor $' + bidLaborNum.toFixed(2));
+  if (bidMaterialNum > 0) bidParts.push('Material $' + bidMaterialNum.toFixed(2));
+  const bidPartsHtml = bidParts.length ? `<div class="bid-quote-parts">(${bidParts.join(', ')})</div>` : '';
   const needsQuote = w.bidJob === true && !hasBidAmt && !isBiddingCard;
   const bidTopHtml = needsQuote
     ? `<div class="bid-job-banner">🔨 BID JOB — The customer wants a quote before any work</div><div class="btn-row"><button class="big" onclick="openBidModal('${w.id}')" style="margin:0 0 12px;background:#ff9500;color:#111;">💲 Enter Quote Amount</button></div>`
-    : (isBiddingCard ? `${hasBidAmt ? `<div class="bid-quote">Quote: $${bidAmtNum.toFixed(2)}</div>` : ''}<div class="btn-row"><button class="big" onclick="openBidModal('${w.id}')" style="margin:0 0 12px;background:#ff9500;color:#111;">${hasBidAmt ? '✏️ Change Quote' : '💲 Enter Quote Amount'}</button></div>` : '');
+    : (isBiddingCard ? `${hasBidAmt ? `<div class="bid-quote">Quote: $${bidAmtNum.toFixed(2)}${bidPartsHtml}</div>` : ''}<div class="btn-row"><button class="big" onclick="openBidModal('${w.id}')" style="margin:0 0 12px;background:#ff9500;color:#111;">${hasBidAmt ? '✏️ Change Quote' : '💲 Enter Quote Amount'}</button></div>` : '');
   const nteVal = (parseFloat(w.bidAmount) > 500) ? parseFloat(w.bidAmount) : (w.estimatedAmount ? parseFloat(w.estimatedAmount) : ((tab==='inbox'||tab==='accepted') ? 500 : 0));
   const estDisplay = nteVal ? (tab ? 'NTE ' : '') + '$' + nteVal.toFixed(2) : '';
   const estHtml = estWithHandled(w, estDisplay ? `<div class="wo-est">${estDisplay}</div>` : '');
@@ -1561,9 +1572,12 @@ function queueBid(wo){
     ts: new Date().toISOString(),
     data: {
       amount: parseFloat(src.bidAmount) || 0,
+      labor: parseFloat(src.bidLabor) > 0 ? parseFloat(src.bidLabor) : 0,
+      material: parseFloat(src.bidMaterial) > 0 ? parseFloat(src.bidMaterial) : 0,
       description: String(src.workDescription || src.description || '').slice(0, 4000)
     }
   };
+  if (!(item.data.labor > 0) && !(item.data.material > 0) && item.data.amount > 0 && src.bidLabor == null && src.bidMaterial == null) item.data.labor = item.data.amount;
   const q = getDecisionQueue().filter(x => x && !(x.type === 'bid' && sanitizeWo(x.wo) === item.wo));
   const next = q.concat([item]);
   setDecisionQueue(next);
@@ -1809,9 +1823,22 @@ function backToAccepted(id){
 function openBidModal(id){
   document.getElementById('bidWoId').value = id;
   // Prefill with the current quote when changing an existing bid.
-  let prev = '';
-  try { const b = getData('corrigo_bidding').find(w => w.id===id); if (b && parseFloat(b.bidAmount) > 0) prev = String(b.bidAmount); } catch (e) {}
-  document.getElementById('bidAmount').value = prev;
+  let labor = '', material = '';
+  try {
+    const b = getData('corrigo_bidding').find(w => w.id===id);
+    if (b) {
+      const hasSplit = b.bidLabor != null || b.bidMaterial != null;
+      if (hasSplit) {
+        if (parseFloat(b.bidLabor) > 0) labor = String(b.bidLabor);
+        if (parseFloat(b.bidMaterial) > 0) material = String(b.bidMaterial);
+      } else if (parseFloat(b.bidAmount) > 0) {
+        labor = String(b.bidAmount); // old quote saved with only a total
+      }
+    }
+  } catch (e) {}
+  document.getElementById('bidLabor').value = labor;
+  document.getElementById('bidMaterial').value = material;
+  updateBidTotal();
   document.getElementById('bidModal').style.display = 'flex';
 }
 
@@ -1819,13 +1846,32 @@ function closeBidModal(){
   document.getElementById('bidModal').style.display = 'none';
 }
 
+function bidFieldValue(id){
+  const raw = String(document.getElementById(id).value || '').trim();
+  if (!raw) return 0;
+  const n = parseFloat(raw);
+  return isNaN(n) ? NaN : Math.round(n * 100) / 100;
+}
+function updateBidTotal(){
+  const l = bidFieldValue('bidLabor'), m = bidFieldValue('bidMaterial');
+  const total = (isNaN(l) || l < 0 ? 0 : l) + (isNaN(m) || m < 0 ? 0 : m);
+  const el = document.getElementById('bidTotal');
+  if (el) el.textContent = 'Total $' + total.toFixed(2);
+  return Math.round(total * 100) / 100;
+}
 function submitBid(){
   const id = document.getElementById('bidWoId').value;
-  const amount = document.getElementById('bidAmount').value.trim();
-  if (!amount || parseFloat(amount) <= 0){
+  const labor = bidFieldValue('bidLabor'), material = bidFieldValue('bidMaterial');
+  if (isNaN(labor) || isNaN(material) || labor < 0 || material < 0){
     alert('Enter a valid bid amount.');
     return;
   }
+  const total = Math.round((labor + material) * 100) / 100;
+  if (!(total > 0)){
+    alert('Enter a Labor or Material amount.');
+    return;
+  }
+  const amount = String(total);
   let inbox = getData('corrigo_inbox');
   const idx = inbox.findIndex(w => w.id===id);
   if (idx<0) {
@@ -1834,6 +1880,8 @@ function submitBid(){
     const bIdx = biddingArr.findIndex(w => w.id===id);
     if (bIdx<0) return;
     biddingArr[bIdx].bidAmount = parseFloat(amount);
+    biddingArr[bIdx].bidLabor = labor;
+    biddingArr[bIdx].bidMaterial = material;
     biddingArr[bIdx].status = 'bidding';
     saveData('corrigo_bidding', biddingArr);
     closeBidModal();
@@ -1846,6 +1894,8 @@ function submitBid(){
   const wo = inbox[idx];
   wo.status = 'bidding';
   wo.bidAmount = parseFloat(amount);
+  wo.bidLabor = labor;
+  wo.bidMaterial = material;
   inbox.splice(idx,1);
   saveData('corrigo_inbox', inbox);
   const arr = getData('corrigo_bidding');
@@ -3268,6 +3318,10 @@ function applyServerBidFields(jobs){
       if (!s) return;
       if (s.bidJob === true && w.bidJob !== true) { w.bidJob = true; changed = true; }
       if (parseFloat(s.bidAmount) > 0 && !(parseFloat(w.bidAmount) > 0)) { w.bidAmount = parseFloat(s.bidAmount); changed = true; }
+      ['bidLabor','bidMaterial'].forEach(f => {
+        const sv = s[f];
+        if (sv != null && sv !== '' && !isNaN(parseFloat(sv)) && (w[f] == null || w[f] === '')) { w[f] = parseFloat(sv); changed = true; }
+      });
     });
     if (changed) saveData(tab, arr);
   });
