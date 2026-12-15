@@ -183,6 +183,8 @@ button.big { width:100%; border:0; border-radius:12px; padding:16px; font-size:2
 .accepted-unaccept-btn { background:#ddd6fe; color:#3b0764; }
 .accepted-secondary-row .wo-delete { margin-left:0; padding:8px 4px; font-size:14px; min-height:40px; border-radius:10px; }
 .front-note { margin: 12px 0 4px; }
+.bid-job-banner { background:#ff9500; color:#111; font-weight:800; font-size:18px; line-height:1.3; padding:12px; border-radius:12px; margin:0 0 10px; text-align:center; }
+.bid-quote { background:rgba(255,149,0,0.18); border:2px solid #ff9500; color:#ffb84d; font-weight:800; font-size:24px; padding:10px 12px; border-radius:12px; margin:0 0 10px; text-align:center; }
 .front-note-label { font-size: 17px; font-weight: 800; color: #ffcc00; margin: 0 0 8px; line-height: 1.3; }
 .front-note img { display:block; width:100%; height:auto; border-radius:12px; cursor:pointer; background:#111; }
 .line-item .field { margin-bottom: 10px; }
@@ -414,7 +416,7 @@ input { width:100%; box-sizing:border-box; font-size:20px; padding:14px; border-
 </div>
 
 <script>
-const APP_VERSION = 'v82-202612070619'; // v82: rename Inbox and Accepted tabs and move Finalize and Submitted left
+const APP_VERSION = 'v83-202612151315'; // v83: bid job banner, quote entry, change quote, bid ping to bot
 const DECISION_ENDPOINT = 'https://doorbell-relay-production-c59989ff.up.railway.app/decision';
 let syncPendingTimer = null;
 let syncLightOk = false;
@@ -1017,6 +1019,14 @@ function estWithHandled(w, estHtml){
   return '<div class="wo-est-stack">' + who + (estHtml || '') + '</div>';
 }
 function card(w, canAct, tab, dueInfo){
+  // Bid jobs: bidding-tab cards are rendered without a tab, so detect them by which bucket holds the id.
+  const isBiddingCard = !tab && String(w.status || '') === 'bidding' && getData('corrigo_bidding').some(x => x && x.id === w.id);
+  const bidAmtNum = parseFloat(w.bidAmount);
+  const hasBidAmt = !isNaN(bidAmtNum) && bidAmtNum > 0;
+  const needsQuote = w.bidJob === true && !hasBidAmt && !isBiddingCard;
+  const bidTopHtml = needsQuote
+    ? `<div class="bid-job-banner">🔨 BID JOB — The customer wants a quote before any work</div><div class="btn-row"><button class="big" onclick="openBidModal('${w.id}')" style="margin:0 0 12px;background:#ff9500;color:#111;">💲 Enter Quote Amount</button></div>`
+    : (isBiddingCard ? `${hasBidAmt ? `<div class="bid-quote">Quote: $${bidAmtNum.toFixed(2)}</div>` : ''}<div class="btn-row"><button class="big" onclick="openBidModal('${w.id}')" style="margin:0 0 12px;background:#ff9500;color:#111;">${hasBidAmt ? '✏️ Change Quote' : '💲 Enter Quote Amount'}</button></div>` : '');
   const nteVal = (parseFloat(w.bidAmount) > 500) ? parseFloat(w.bidAmount) : (w.estimatedAmount ? parseFloat(w.estimatedAmount) : ((tab==='inbox'||tab==='accepted') ? 500 : 0));
   const estDisplay = nteVal ? (tab ? 'NTE ' : '') + '$' + nteVal.toFixed(2) : '';
   const estHtml = estWithHandled(w, estDisplay ? `<div class="wo-est">${estDisplay}</div>` : '');
@@ -1076,7 +1086,7 @@ function card(w, canAct, tab, dueInfo){
   // Guarantee every card has a delete button, whichever tab it renders on
   const delRow = /deleteWo\(/.test(actionBtns + extraBtns) ? '' : `<div class="btn-row"><button class="wo-delete" onclick="deleteWo('${w.id}')" style="width:100%;margin-top:8px;">🗑️ Delete</button></div>`;
   const midBtns = isAcceptedTab ? (extraBtns + actionBtns) : (actionBtns + extraBtns);
-  return `<div class="card${overdueCls}"><div class="wo-card-header">${woTitle(w, tab)}${estHtml}</div>${dueHtml}${dateHtml}${fmtLoc(loc) ? '<p>'+fmtLoc(loc)+'</p>' : ''}${desc ? '<p>'+desc+'</p>' : ''}${frontNoteHtml(w)}${midBtns}${photoBtn}${delRow}${undoHtml}</div>`;
+  return `<div class="card${overdueCls}">${bidTopHtml}<div class="wo-card-header">${woTitle(w, tab)}${estHtml}</div>${dueHtml}${dateHtml}${fmtLoc(loc) ? '<p>'+fmtLoc(loc)+'</p>' : ''}${desc ? '<p>'+desc+'</p>' : ''}${frontNoteHtml(w)}${midBtns}${photoBtn}${delRow}${undoHtml}</div>`;
 }
 function frontNoteHtml(w){
   const n = w && w.frontNote;
@@ -1542,12 +1552,30 @@ function queueFinalize(wo, isEdit){
   setDecisionQueue(next);
   flushDecisionQueue(next);
 }
+// Bid/quote: ping the bot right away so the quote can be entered in Corrigo. Only the newest bid per WO stays queued.
+function queueBid(wo){
+  const src = wo || {};
+  const item = {
+    type: 'bid',
+    wo: sanitizeWo(src.number),
+    ts: new Date().toISOString(),
+    data: {
+      amount: parseFloat(src.bidAmount) || 0,
+      description: String(src.workDescription || src.description || '').slice(0, 4000)
+    }
+  };
+  const q = getDecisionQueue().filter(x => x && !(x.type === 'bid' && sanitizeWo(x.wo) === item.wo));
+  const next = q.concat([item]);
+  setDecisionQueue(next);
+  flushDecisionQueue(next);
+}
 function prepareDecisionItem(item, now){
   if (!item || typeof item !== 'object') return null;
   const wo = sanitizeWo(item.wo);
   const t = Date.parse(item.ts);
   if (!WO_RE.test(wo) || !Number.isFinite(t) || now - t > DECISION_MAX_AGE_MS) return null;
   if (item.type === 'finalize') return Object.assign({}, item, { wo: wo });
+  if (item.type === 'bid') return Object.assign({}, item, { wo: wo });
   if (item.decision === 'accept' || item.decision === 'decline') return Object.assign({}, item, { wo: wo });
   return null;
 }
@@ -1780,7 +1808,10 @@ function backToAccepted(id){
 
 function openBidModal(id){
   document.getElementById('bidWoId').value = id;
-  document.getElementById('bidAmount').value = '';
+  // Prefill with the current quote when changing an existing bid.
+  let prev = '';
+  try { const b = getData('corrigo_bidding').find(w => w.id===id); if (b && parseFloat(b.bidAmount) > 0) prev = String(b.bidAmount); } catch (e) {}
+  document.getElementById('bidAmount').value = prev;
   document.getElementById('bidModal').style.display = 'flex';
 }
 
@@ -1797,7 +1828,21 @@ function submitBid(){
   }
   let inbox = getData('corrigo_inbox');
   const idx = inbox.findIndex(w => w.id===id);
-  if (idx<0) return;
+  if (idx<0) {
+    // Already on the Bidding tab: update the quote in place.
+    const biddingArr = getData('corrigo_bidding');
+    const bIdx = biddingArr.findIndex(w => w.id===id);
+    if (bIdx<0) return;
+    biddingArr[bIdx].bidAmount = parseFloat(amount);
+    biddingArr[bIdx].status = 'bidding';
+    saveData('corrigo_bidding', biddingArr);
+    closeBidModal();
+    render();
+    show('bidding');
+    try { queueBid(biddingArr[bIdx]); } catch (e) { console.error(e); }
+    sendPickup();
+    return;
+  }
   const wo = inbox[idx];
   wo.status = 'bidding';
   wo.bidAmount = parseFloat(amount);
@@ -1809,6 +1854,7 @@ function submitBid(){
   closeBidModal();
   render();
   show('bidding');
+  try { queueBid(wo); } catch (e) { console.error(e); }
   sendPickup();
 }
 function exportPhotos(photos){
@@ -3208,6 +3254,24 @@ function placementDecision(w){
   if (cs === 'accepted') return 'accepted';
   return '';
 }
+// Bid jobs: copy bidJob (and a server bidAmount, only if the phone has none yet) from work-orders.json
+// onto copies already cached on the phone, so the BID JOB banner shows on phones that had the WO before.
+function applyServerBidFields(jobs){
+  if (!Array.isArray(jobs)) return;
+  const flagged = jobs.filter(s => s && (s.bidJob === true || parseFloat(s.bidAmount) > 0));
+  if (!flagged.length) return;
+  ['corrigo_inbox','corrigo_saved','corrigo_bidding'].forEach(tab => {
+    const arr = getData(tab);
+    let changed = false;
+    arr.forEach(w => {
+      const s = flagged.find(x => normStrict(x.number) === normStrict(w && w.number));
+      if (!s) return;
+      if (s.bidJob === true && w.bidJob !== true) { w.bidJob = true; changed = true; }
+      if (parseFloat(s.bidAmount) > 0 && !(parseFloat(w.bidAmount) > 0)) { w.bidAmount = parseFloat(s.bidAmount); changed = true; }
+    });
+    if (changed) saveData(tab, arr);
+  });
+}
 async function loadJobs(){
   let workOrdersOk = false, actionsOk = false;
   try {
@@ -3322,6 +3386,7 @@ async function loadJobs(){
       });
       saveData('corrigo_inbox', inbox);
       saveData('corrigo_disputed', disputed);
+      try { applyServerBidFields(jobs); } catch (e) { console.error(e); }
     }
 
     // 2. Sync actions from other phones via corrigo-actions.json on GitHub
