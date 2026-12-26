@@ -9,17 +9,21 @@ Usage:
 """
 
 import json
+import os
 import sys
 import argparse
 import subprocess
 import urllib.parse
 
-BRAVE_KEY = "BSA2e1OOGDifa2e3_hQpOAF-D7qvqux"
+BRAVE_KEY = os.environ.get("BRAVE_API_KEY", "")
 BASE_URL = "https://api.search.brave.com/res/v1/web/search"
 
 
 def brave_search(query, count=5):
     """Search via Brave API (FREE tier)."""
+    if not BRAVE_KEY:
+        print("BRAVE_API_KEY environment variable is required.", file=sys.stderr)
+        sys.exit(1)
     encoded_q = urllib.parse.quote(query, safe="")
     url = f"{BASE_URL}?q={encoded_q}&count={count}"
     cmd = [
